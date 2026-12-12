@@ -41,8 +41,8 @@ private fun cleanHtml(raw: String): String {
     if (!hasTags) return "<!doctype html><html><head>$BASE_HEAD</head><body><pre style=\"white-space:pre-wrap;padding:16px\">" +
         t.replace("&", "&amp;").replace("<", "&lt;") + "</pre></body></html>"
     // base visual y viewport antes del contenido del modelo (lo que él defina tiene prioridad)
-    return if (Regex("<head[^>]*>", RegexOption.IGNORE_CASE).containsMatchIn(t))
-        Regex("<head[^>]*>", RegexOption.IGNORE_CASE).replaceFirst(t) { it.value + BASE_HEAD }
+    val head = Regex("<head[^>]*>", RegexOption.IGNORE_CASE).find(t)
+    return if (head != null) t.substring(0, head.range.last + 1) + BASE_HEAD + t.substring(head.range.last + 1)
     else "<!doctype html><html><head>$BASE_HEAD</head><body>$t</body></html>"
 }
 
