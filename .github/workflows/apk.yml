@@ -15,7 +15,15 @@ jobs:
           gradle-version: "8.14.3"
       - name: Compilar
         working-directory: nova-hub/android
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set +e
+          gradle assembleDebug --console=plain > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "=========== RESUMEN DE ERRORES ==========="
+            grep -nE "^e: |What went wrong|^> |Could not |Unresolved|error:" build.log | head -40
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
