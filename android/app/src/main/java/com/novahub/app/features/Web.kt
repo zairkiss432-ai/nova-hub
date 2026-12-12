@@ -50,6 +50,26 @@ private val QUICK = listOf(
     "Clima" to "https://wttr.in", "Traductor" to "https://translate.google.com",
 )
 
+
+private class Interest(val id: String, val label: String, val sites: List<Pair<String, String>>)
+
+private val INTERESTS = listOf(
+    Interest("gaming", "🎮 Videojuegos", listOf("IGN" to "https://latam.ign.com", "Twitch" to "https://www.twitch.tv", "Steam" to "https://store.steampowered.com", "Vandal" to "https://vandal.elespanol.com", "Roblox" to "https://www.roblox.com", "itch.io" to "https://itch.io/games/free")),
+    Interest("music", "🎵 Música", listOf("Spotify" to "https://open.spotify.com", "YouTube Music" to "https://music.youtube.com", "SoundCloud" to "https://soundcloud.com", "Genius" to "https://genius.com", "Bandcamp" to "https://bandcamp.com", "Last.fm" to "https://www.last.fm")),
+    Interest("sports", "⚽ Deportes", listOf("ESPN" to "https://www.espn.com.ar", "Olé" to "https://www.ole.com.ar", "Marca" to "https://www.marca.com", "Sofascore" to "https://www.sofascore.com", "TyC Sports" to "https://www.tycsports.com", "FIFA" to "https://www.fifa.com")),
+    Interest("tech", "💻 Tecnología", listOf("Xataka" to "https://www.xataka.com", "Hipertextual" to "https://hipertextual.com", "GitHub" to "https://github.com", "Stack Overflow" to "https://stackoverflow.com", "Hacker News" to "https://news.ycombinator.com", "Genbeta" to "https://www.genbeta.com")),
+    Interest("learn", "📚 Aprender", listOf("Wikipedia" to "https://es.wikipedia.org", "Khan Academy" to "https://es.khanacademy.org", "Duolingo" to "https://www.duolingo.com", "Coursera" to "https://www.coursera.org", "Wikilibros" to "https://es.wikibooks.org", "Proyecto Gutenberg" to "https://www.gutenberg.org")),
+    Interest("news", "📰 Noticias", listOf("BBC Mundo" to "https://www.bbc.com/mundo", "Infobae" to "https://www.infobae.com", "Clarín" to "https://www.clarin.com", "La Nación" to "https://www.lanacion.com.ar", "DW Español" to "https://www.dw.com/es", "El País" to "https://elpais.com")),
+    Interest("movies", "🎬 Cine y series", listOf("IMDb" to "https://www.imdb.com", "Filmaffinity" to "https://www.filmaffinity.com", "Rotten Tomatoes" to "https://www.rottentomatoes.com", "Letterboxd" to "https://letterboxd.com", "Trakt" to "https://trakt.tv", "TMDB" to "https://www.themoviedb.org")),
+    Interest("cook", "🍳 Cocina", listOf("Directo al Paladar" to "https://www.directoalpaladar.com", "Recetas Gratis" to "https://www.recetasgratis.net", "Cookpad" to "https://cookpad.com/ar", "Paulina Cocina" to "https://www.paulinacocina.net", "Tasty" to "https://tasty.co", "Kiwilimón" to "https://www.kiwilimon.com")),
+    Interest("travel", "✈️ Viajes", listOf("Google Maps" to "https://maps.google.com", "Booking" to "https://www.booking.com", "Skyscanner" to "https://www.skyscanner.com", "TripAdvisor" to "https://www.tripadvisor.com.ar", "Lonely Planet" to "https://www.lonelyplanet.com", "Rome2Rio" to "https://www.rome2rio.com")),
+    Interest("art", "🎨 Arte y diseño", listOf("Pinterest" to "https://www.pinterest.com", "Behance" to "https://www.behance.net", "Dribbble" to "https://dribbble.com", "DeviantArt" to "https://www.deviantart.com", "Unsplash" to "https://unsplash.com", "Canva" to "https://www.canva.com")),
+    Interest("science", "🔭 Ciencia y espacio", listOf("NASA" to "https://www.nasa.gov", "National Geographic" to "https://www.nationalgeographic.es", "Muy Interesante" to "https://www.muyinteresante.com", "Xataka Ciencia" to "https://www.xatakaciencia.com", "Stellarium" to "https://stellarium-web.org", "ESA" to "https://www.esa.int/Space_in_Member_States/Spain")),
+    Interest("fun", "😂 Humor y curiosidades", listOf("Reddit" to "https://www.reddit.com", "9GAG" to "https://9gag.com", "Imgur" to "https://imgur.com", "Cracked" to "https://www.cracked.com", "Wikipedia al azar" to "https://es.wikipedia.org/wiki/Especial:Aleatoria", "Atlas Obscura" to "https://www.atlasobscura.com")),
+    Interest("money", "💰 Finanzas", listOf("Dólar Hoy" to "https://dolarhoy.com", "Investing" to "https://es.investing.com", "TradingView" to "https://es.tradingview.com", "CoinMarketCap" to "https://coinmarketcap.com", "Ámbito" to "https://www.ambito.com", "Yahoo Finanzas" to "https://es.finance.yahoo.com")),
+    Interest("health", "🏃 Salud y deporte", listOf("OMS" to "https://www.who.int/es", "Mayo Clinic" to "https://www.mayoclinic.org/es", "Fitia" to "https://fitia.app", "Strava" to "https://www.strava.com", "Runtastic" to "https://www.runtastic.com", "Nutrición Hoy" to "https://www.fao.org/home/es")),
+)
+
 private val ENGINES = mapOf(
     "ddg" to ("DuckDuckGo" to "https://duckduckgo.com/?q="),
     "google" to ("Google" to "https://www.google.com/search?q="),
@@ -268,6 +288,22 @@ private fun StartPage(onOpen: (String) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (n, u) ->
                     NeonCard(Modifier.weight(1f), onClick = { onOpen(u) }) { Text(n, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+        Text("Tus intereses", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Elige lo que te gusta y te mostramos páginas para ti", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            INTERESTS.forEach { it2 ->
+                val on = it2.id in G.prefs.interests
+                FilterChip(on, { G.prefs.putInterests(if (on) G.prefs.interests - it2.id else G.prefs.interests + it2.id) }, label = { Text(it2.label) })
+            }
+        }
+        INTERESTS.filter { it.id in G.prefs.interests }.forEach { interest ->
+            Text(interest.label, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            interest.sites.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (n, u) -> NeonCard(Modifier.weight(1f), onClick = { onOpen(u) }) { Text(n, fontWeight = FontWeight.Bold, maxLines = 1) } }
                 }
             }
         }

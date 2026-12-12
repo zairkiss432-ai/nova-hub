@@ -49,6 +49,7 @@ class Prefs(private val ctx: Context) {
         private set
     var notes by mutableStateOf(readNotes())
         private set
+    var interests by mutableStateOf((sp.getString("interests", "") ?: "").split(",").filter { it.isNotBlank() }.toSet())
     var bookmarks by mutableStateOf(readBookmarks())
         private set
 
@@ -72,6 +73,7 @@ class Prefs(private val ctx: Context) {
     fun putTheme(id: String) { themeId = id; sp.edit().putString("theme", id).apply() }
     fun putAccent(argb: Int) { accent = argb; sp.edit().putInt("accent", argb).apply() }
     fun putCustomBg(v: Boolean) { customBg = v; bgVersion++; sp.edit().putBoolean("custombg", v).apply() }
+    fun putInterests(v: Set<String>) { interests = v; sp.edit().putString("interests", v.joinToString(",")).apply() }
     fun putEngine(e: String) { searchEngine = e; sp.edit().putString("engine", e).apply() }
     fun putIcon(id: String) { iconId = id; sp.edit().putString("icon", id).apply() }
 

@@ -39,7 +39,7 @@ fun GamesScreen(nav: NavController) {
         GAME_CATALOG.firstOrNull { it.key == g }?.title?.substringAfter(" ") ?: "Mini juegos",
         { if (game != null) game = null else nav.popBackStack() }
     ) { pad ->
-        Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp),
+        Column(Modifier.padding(pad).padding(16.dp).then(if (g in setOf("snake", "g2048", "meteor", "tower", "maze")) Modifier else Modifier.verticalScroll(rememberScrollState())), verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = if (g == null) Alignment.Start else Alignment.CenterHorizontally) {
             when (g) {
                 null -> GAME_CATALOG.forEach { info ->

@@ -94,7 +94,7 @@ private fun SnakeGame() {
 
     LaunchedEffect(started, dead) {
         while (started && !dead) {
-            delay(150L)
+            delay(190L)
             lastDir = nextDir
             val h = snake.first()
             val nh = (h.first + lastDir.first) to (h.second + lastDir.second)
@@ -114,7 +114,16 @@ private fun SnakeGame() {
     }
 
     Text("Puntos: $score   ·   Récord: $best", fontWeight = FontWeight.Bold)
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0B0718))) {
+    Canvas(
+        Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF0B0718))
+            .pointerInput(Unit) {
+                var dx = 0f; var dy = 0f
+                detectDragGestures(
+                    onDragStart = { dx = 0f; dy = 0f },
+                    onDragEnd = { if (abs(dx) > abs(dy)) turn(if (dx > 0) 1 to 0 else -1 to 0) else turn(if (dy > 0) 0 to 1 else 0 to -1) }
+                ) { _, d -> dx += d.x; dy += d.y }
+            }
+    ) {
         val c = size.width / n
         drawRect(Color(0xFFFB7185), Offset(food.first * c + 2f, food.second * c + 2f), Size(c - 4f, c - 4f))
         snake.forEachIndexed { i, p ->
