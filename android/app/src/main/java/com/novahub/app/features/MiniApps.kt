@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
+import android.content.Intent
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +57,10 @@ fun MiniAppsScreen(nav: NavController) {
     var title by remember { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
     var savedId by remember { mutableStateOf<String?>(null) }
+    var style by remember { mutableStateOf("Oscuro moderno") }
+    var change by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
     val dir = remember { File(ctx.filesDir, "miniapps").also { it.mkdirs() } }
 
     BackHandler(enabled = running) { running = false }
@@ -69,10 +75,12 @@ fun MiniAppsScreen(nav: NavController) {
             Text("Describe la app que quieres y la IA la crea para que la uses al instante.", fontSize = 14.sp)
             OutlinedTextField(idea, { idea = it }, Modifier.fillMaxWidth(), minLines = 3,
                 label = { Text("Ej.: una calculadora de propinas con botones grandes") })
-            ChipRow(listOf("Calculadora de propinas", "Contador de hábitos", "Juego de memoria", "Cronómetro de estudio", "Lista de compras"), "") { idea = it }
+            ChipRow(listOf("Calculadora de propinas", "Contador de hábitos", "Juego de memoria", "Cronómetro de estudio", "Lista de compras", "Juego de preguntas", "Lista de gastos"), "") { idea = it }
+            Text("Estilo", fontWeight = FontWeight.Bold)
+            ChipRow(listOf("Oscuro moderno", "Claro minimalista", "Colorido y divertido", "Retro pixel", "Elegante"), style) { style = it }
             Button(enabled = !st.loading && idea.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                 st.launch(scope) {
-                    val r = G.api.obj("POST", "/api/ai/app", JSONObject().put("text", idea.trim()), 150000)
+                    val r = G.api.obj("POST", "/api/ai/app", JSONObject().put("text", idea.trim()).put("style", style), 150000)
                     val out = cleanHtml(r.optString("text"))
                     if (!out.contains("<")) throw Exception("La IA no devolvió una app válida. Intenta de nuevo.")
                     html = out; title = idea.trim().take(30); savedId = null; running = true
@@ -80,6 +88,15 @@ fun MiniAppsScreen(nav: NavController) {
                 }
             }) { Text("✨ Crear app") }
             QuotaLine()
+            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { code = html ?: ""; editing = !editing }) {
+                Text(if (editing) "Cerrar editor de código" else "✍️ Escribir o pegar mi propio código")
+            }
+            if (editing) {
+                OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth(), minLines = 8, maxLines = 16, label = { Text("Código HTML / CSS / JavaScript") })
+                Button(enabled = code.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+                    html = code; title = title.ifBlank { "Mi código" }; savedId = null; running = true; editing = false
+                }) { Text("▶ Ejecutar mi código") }
+            }
             if (st.loading) { Loading(); Text("Puede tardar hasta un minuto…", fontSize = 12.sp) }
             st.error?.let { ErrorBox(it) }
             if (html != null && !running) {
@@ -95,6 +112,25 @@ fun MiniAppsScreen(nav: NavController) {
                         }) { Text("💾 Guardar") }
                         OutlinedButton(onClick = { ctx.copyText(html!!) }) { Text("Copiar código") }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        val f = File(ctx.cacheDir, (title.ifBlank { "mi-app" }.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().ifBlank { "mi-app" }) + ".html")
+                        f.writeText(html!!)
+                        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+                        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir app"))
+                    }, modifier = Modifier.fillMaxWidth()) { Text("📤 Compartir como archivo .html") }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(change, { change = it }, Modifier.fillMaxWidth(), minLines = 2, label = { Text("Pide cambios: «agrega un botón de reiniciar»") })
+                    Button(enabled = !st.loading && change.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+                        st.launch(scope) {
+                            val r = G.api.obj("POST", "/api/ai/app", JSONObject().put("text", change.trim()).put("html", html), 150000)
+                            val out = cleanHtml(r.optString("text"))
+                            if (!out.contains("<")) throw Exception("La IA no devolvió una app válida. Intenta de nuevo.")
+                            html = out; savedId = null; change = ""; running = true
+                            applyQuota(r)
+                        }
+                    }) { Text("🔧 Aplicar cambios con IA") }
                 }
             }
             Text("Mis apps", fontWeight = FontWeight.Bold, fontSize = 18.sp)

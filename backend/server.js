@@ -254,7 +254,7 @@ function bumpAi(u) {
 }
 async function callAI(messages, system, maxTokens = 1500) {
   const msgs = messages.slice(-30).map(m => ({
-    role: m.role === 'assistant' ? 'assistant' : 'user', content: clamp(m.content, 8000),
+    role: m.role === 'assistant' ? 'assistant' : 'user', content: clamp(m.content, maxTokens > 1500 ? 40000 : 8000),
   }));
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), maxTokens > 1500 ? 110000 : 60000);
@@ -411,7 +411,9 @@ app.post('/api/ai/assistant', ...aiRoute('ai_assistant', b => [Array.isArray(b.m
   SYS + ' Actúas como asistente personal: ayudas a planificar el día, organizar tareas, redactar mensajes y tomar decisiones. Haz preguntas breves si falta información.']));
 app.post('/api/ai/text', ...aiRoute('ai_text', b => [[{ role: 'user', content: `Tipo de texto: ${clamp(b.kind || 'libre', 40)}\nTono: ${clamp(b.tone || 'neutral', 40)}\nInstrucciones: ${clamp(b.text, 3000)}` }],
   'Eres un redactor profesional. Escribe únicamente el texto pedido, sin explicaciones adicionales, en el idioma de las instrucciones.']));
-app.post('/api/ai/app', ...aiRoute('ai_app', b => [[{ role: 'user', content: clamp(b.text, 3000) }],
+app.post('/api/ai/app', ...aiRoute('ai_app', b => [[{ role: 'user', content: (typeof b.html === 'string' && b.html.length > 20)
+    ? `Esta es la app actual (HTML completo):\n${clamp(b.html, 36000)}\n\nCambios que quiero: ${clamp(b.text, 2000)}\nDevuelve el HTML COMPLETO ya modificado.`
+    : clamp(b.text, 3000) + (b.style ? `\nEstilo visual deseado: ${clamp(b.style, 40)}.` : '') }],
   'Eres un desarrollador web experto. Crea lo que pide el usuario como una mini aplicación en UN SOLO archivo HTML autocontenido (HTML + CSS + JavaScript, sin librerías externas ni imágenes externas), pensada para pantallas de teléfono, con diseño oscuro moderno (fondo #0b0718, acentos violeta #8b5cf6 y azul #38bdf8), botones grandes y que funcione sin conexión. Todo el texto de la interfaz en el idioma del usuario. Devuelve ÚNICAMENTE el código HTML completo, empezando por <!doctype html>, sin explicaciones ni bloques de markdown.', 4000]));
 app.post('/api/ai/translate', ...aiRoute('ai_translate', b => [[{ role: 'user', content: clamp(b.text, 5000) }],
   `Traduce el texto del usuario al idioma: ${clamp(b.to || 'inglés', 40)}. Devuelve solo la traducción, sin comentarios.`]));
