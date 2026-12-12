@@ -34,20 +34,23 @@ import kotlin.random.Random
 @Composable
 fun GamesScreen(nav: NavController) {
     var game by remember { mutableStateOf<String?>(null) }
+    val g = game
     ScreenScaffold(
-        when (game) { "ttt" -> "Tres en raya"; "mem" -> "Memoria"; "num" -> "Adivina el número"; else -> "Mini juegos" },
+        GAME_CATALOG.firstOrNull { it.key == g }?.title?.substringAfter(" ") ?: "Mini juegos",
         { if (game != null) game = null else nav.popBackStack() }
     ) { pad ->
-        Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            when (game) {
+        Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = if (g == null) Alignment.Start else Alignment.CenterHorizontally) {
+            when (g) {
+                null -> GAME_CATALOG.forEach { info ->
+                    NeonCard(Modifier.fillMaxWidth(), onClick = { game = info.key }) {
+                        Text(info.title, fontWeight = FontWeight.Bold); Text(info.desc, fontSize = 13.sp)
+                    }
+                }
                 "ttt" -> TicTacToe()
                 "mem" -> MemoryGame()
                 "num" -> GuessNumber()
-                else -> {
-                    NeonCard(Modifier.fillMaxWidth(), onClick = { game = "ttt" }) { Text("⭕ Tres en raya", fontWeight = FontWeight.Bold); Text("Contra la computadora (¡no es fácil de vencer!)", fontSize = 13.sp) }
-                    NeonCard(Modifier.fillMaxWidth(), onClick = { game = "mem" }) { Text("🃏 Memoria", fontWeight = FontWeight.Bold); Text("Encuentra todas las parejas", fontSize = 13.sp) }
-                    NeonCard(Modifier.fillMaxWidth(), onClick = { game = "num" }) { Text("🔢 Adivina el número", fontWeight = FontWeight.Bold); Text("Del 1 al 100 con pistas", fontSize = 13.sp) }
-                }
+                else -> NewGame(g)
             }
         }
     }
