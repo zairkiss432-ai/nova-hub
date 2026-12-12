@@ -7,6 +7,12 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -96,6 +102,20 @@ fun BrowserScreen(nav: NavController) {
         while (c is ContextWrapper && c !is Activity) c = c.baseContext
         c as? Activity
     }
+    var fsView by remember { mutableStateOf<View?>(null) }
+    var fsCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
+    fun exitFullscreen() {
+        val act = activity ?: return
+        val v = fsView ?: return
+        (v.parent as? ViewGroup)?.removeView(v)
+        fsView = null
+        runCatching { fsCallback?.onCustomViewHidden() }
+        fsCallback = null
+        WindowInsetsControllerCompat(act.window, act.window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        act.requestedOrientation =
+            if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    }
+    BackHandler(enabled = fsView != null) { exitFullscreen() }
     // En el navegador la pantalla gira con el sensor (aunque el giro automático esté bloqueado)
     // o se fuerza en horizontal con el botón.
     LaunchedEffect(landscape) {
@@ -104,6 +124,7 @@ fun BrowserScreen(nav: NavController) {
     }
     DisposableEffect(Unit) {
         onDispose {
+            exitFullscreen()
             web?.destroy()
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
@@ -146,6 +167,21 @@ fun BrowserScreen(nav: NavController) {
                             }
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(v: WebView, p: Int) { progress = p }
+                                override fun onShowCustomView(view: View, cb: CustomViewCallback) {
+                                    val act = activity
+                                    if (act == null || fsView != null) { cb.onCustomViewHidden(); return }
+                                    view.setBackgroundColor(android.graphics.Color.BLACK)
+                                    (act.window.decorView as FrameLayout).addView(
+                                        view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                    )
+                                    fsView = view; fsCallback = cb
+                                    act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                    WindowInsetsControllerCompat(act.window, act.window.decorView).apply {
+                                        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                                        hide(WindowInsetsCompat.Type.systemBars())
+                                    }
+                                }
+                                override fun onHideCustomView() { exitFullscreen() }
                             }
                             setDownloadListener { dl, _, _, _, _ ->
                                 runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(dl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
