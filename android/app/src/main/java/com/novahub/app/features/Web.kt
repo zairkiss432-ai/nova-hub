@@ -1,7 +1,10 @@
 package com.novahub.app.features
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.WebChromeClient
@@ -87,7 +90,24 @@ fun BrowserScreen(nav: NavController) {
     BackHandler(enabled = !start) {
         if (canBack) web?.goBack() else start = true
     }
-    DisposableEffect(Unit) { onDispose { web?.destroy() } }
+    var landscape by remember { mutableStateOf(false) }
+    val activity = remember(ctx) {
+        var c = ctx
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        c as? Activity
+    }
+    // En el navegador la pantalla gira con el sensor (aunque el giro automático esté bloqueado)
+    // o se fuerza en horizontal con el botón.
+    LaunchedEffect(landscape) {
+        activity?.requestedOrientation =
+            if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            web?.destroy()
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
 
     val bookmarked = G.prefs.bookmarks.any { it.url == url }
 
@@ -99,6 +119,7 @@ fun BrowserScreen(nav: NavController) {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, keyboardType = KeyboardType.Uri),
                     keyboardActions = KeyboardActions(onGo = { load(input) }))
                 TextButton(onClick = { load(input) }) { Text("Ir") }
+                TextButton(onClick = { landscape = !landscape }) { Text(if (landscape) "↕" else "↔") }
             }
             if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, Modifier.fillMaxWidth())
             Box(Modifier.weight(1f)) {
