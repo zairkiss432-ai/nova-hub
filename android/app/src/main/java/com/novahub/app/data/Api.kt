@@ -23,7 +23,7 @@ class Api(private val prefs: Prefs) {
             }
             try {
                 conn.requestMethod = method
-                conn.connectTimeout = 15000
+                conn.connectTimeout = 40000
                 conn.readTimeout = timeoutMs
                 conn.setRequestProperty("Accept", "application/json")
                 if (prefs.token.isNotEmpty()) conn.setRequestProperty("Authorization", "Bearer ${prefs.token}")
@@ -50,10 +50,10 @@ class Api(private val prefs: Prefs) {
             }
         }
 
-    suspend fun obj(method: String, path: String, body: JSONObject? = null, timeoutMs: Int = 30000): JSONObject =
+    suspend fun obj(method: String, path: String, body: JSONObject? = null, timeoutMs: Int = 60000): JSONObject =
         raw(method, path, body, timeoutMs) as? JSONObject ?: JSONObject()
 
-    suspend fun arr(method: String, path: String, body: JSONObject? = null, timeoutMs: Int = 30000): JSONArray =
+    suspend fun arr(method: String, path: String, body: JSONObject? = null, timeoutMs: Int = 60000): JSONArray =
         raw(method, path, body, timeoutMs) as? JSONArray ?: JSONArray()
 }
 

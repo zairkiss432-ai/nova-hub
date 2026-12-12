@@ -1,5 +1,6 @@
 package com.novahub.app.ui
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
@@ -38,7 +39,7 @@ fun NovaTheme(content: @Composable () -> Unit) {
         secondaryContainer = Color(0xFF2A1F4D), onSecondaryContainer = Color(0xFFECE9FF),
         error = Color(0xFFFB7185)
     )
-    CompositionLocalProvider(LocalPalette provides pal) {
+    CompositionLocalProvider(LocalPalette provides pal, LocalContentColor provides Color(0xFFECE9FF)) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }
