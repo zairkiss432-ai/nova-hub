@@ -1,0 +1,44 @@
+package com.novahub.app.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+import com.novahub.app.G
+
+data class NovaPalette(
+    val id: String, val name: String,
+    val primary: Color, val secondary: Color, val bgTop: Color, val bgBottom: Color
+)
+
+val PALETTES = listOf(
+    NovaPalette("nova", "Nova", Color(0xFF8B5CF6), Color(0xFF38BDF8), Color(0xFF1A0B3D), Color(0xFF05030C)),
+    NovaPalette("neon", "Neón", Color(0xFF22D3EE), Color(0xFFA78BFA), Color(0xFF062A3A), Color(0xFF03060C)),
+    NovaPalette("magenta", "Magenta", Color(0xFFF472B6), Color(0xFF818CF8), Color(0xFF3A0B2E), Color(0xFF0A0310)),
+    NovaPalette("matrix", "Matrix", Color(0xFF4ADE80), Color(0xFF38BDF8), Color(0xFF062A14), Color(0xFF020805)),
+)
+
+val ACCENTS = listOf(
+    0xFF8B5CF6, 0xFF38BDF8, 0xFF22D3EE, 0xFF4ADE80,
+    0xFFFACC15, 0xFFFB923C, 0xFFF472B6, 0xFFEF4444
+).map { it.toInt() }
+
+val LocalPalette = compositionLocalOf { PALETTES[0] }
+
+@Composable
+fun NovaTheme(content: @Composable () -> Unit) {
+    val p = G.prefs
+    val base = PALETTES.firstOrNull { it.id == p.themeId } ?: PALETTES[0]
+    val pal = if (p.accent != 0) base.copy(primary = Color(p.accent)) else base
+    val scheme = darkColorScheme(
+        primary = pal.primary, secondary = pal.secondary, tertiary = pal.secondary,
+        background = pal.bgBottom, surface = Color(0xFF120D24), surfaceVariant = Color(0xFF1C1340),
+        onPrimary = Color.White, onBackground = Color(0xFFECE9FF), onSurface = Color(0xFFECE9FF),
+        onSurfaceVariant = Color(0xFF9A92C4), outline = Color(0xFF2A1F4D),
+        secondaryContainer = Color(0xFF2A1F4D), onSecondaryContainer = Color(0xFFECE9FF),
+        error = Color(0xFFFB7185)
+    )
+    CompositionLocalProvider(LocalPalette provides pal) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
+}

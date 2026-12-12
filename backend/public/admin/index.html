@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOVA HUB · Administración</title>
+<style>
+:root{--bg:#07050f;--card:#120d24;--line:#2a1f4d;--violet:#8b5cf6;--neon:#38bdf8;--txt:#ece9ff;--mut:#9a92c4;--bad:#fb7185;--good:#4ade80}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#2a1066 0,transparent 60%),var(--bg);color:var(--txt);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{margin:0 0 12px}h1{font-size:22px;background:linear-gradient(90deg,var(--violet),var(--neon));-webkit-background-clip:text;color:transparent}
+.wrap{display:flex;min-height:100vh}nav{width:210px;padding:20px 12px;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;flex-shrink:0}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--mut);padding:10px 12px;border-radius:10px;font:inherit;cursor:pointer;margin-bottom:2px}
+nav button.on,nav button:hover{background:#1c1340;color:var(--txt)}main{flex:1;padding:24px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stat b{display:block;font-size:28px;color:var(--neon)}.stat span{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}th{color:var(--mut);font-weight:500}
+input,select,textarea{background:#0c0820;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 11px;font:inherit;max-width:100%}
+textarea{width:100%;min-height:70px}button.b{background:linear-gradient(90deg,var(--violet),#6366f1);border:0;color:#fff;padding:9px 14px;border-radius:10px;font:inherit;cursor:pointer}
+button.s{background:#1c1340;border:1px solid var(--line);color:var(--txt);padding:5px 9px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}button.d{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.tag{padding:2px 8px;border-radius:99px;font-size:12px;background:#1c1340}.tag.p{background:#3b1d8f}.tag.r{background:#5b1630}
+#login{max-width:340px;margin:12vh auto;padding:0 16px}#login input{width:100%;margin-bottom:10px}.err{color:var(--bad);min-height:20px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px}.bars i{flex:1;background:linear-gradient(var(--neon),var(--violet));border-radius:4px 4px 0 0;min-height:3px}
+.toast{position:fixed;bottom:18px;right:18px;background:#1c1340;border:1px solid var(--violet);padding:10px 14px;border-radius:12px}
+@media(max-width:720px){.wrap{flex-direction:column}nav{width:auto;height:auto;position:static;display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}nav button{white-space:nowrap;width:auto}.hide{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+const $app = document.getElementById('app');
+let token = localStorage.getItem('nh_admin_token') || '';
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+    if (k === 'value') e.value = v;
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+async function api(method, url, body) {
+  const r = await fetch('/api' + url, { method, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error('Sesión expirada'); }
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+function toast(msg) { const t = h('div', { class: 'toast' }, msg); document.body.append(t); setTimeout(() => t.remove(), 2800); }
+const act = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+const fmt = ts => ts ? new Date(ts).toLocaleString() : '—';
+function logout() { token = ''; localStorage.removeItem('nh_admin_token'); render(); }
+
+const tabs = { stats: 'Estadísticas', users: 'Usuarios', features: 'Funciones', notifs: 'Notificaciones', subs: 'Suscripciones', ads: 'Anuncios', trivia: 'Preguntas' };
+let tab = 'stats';
+
+function render() {
+  $app.replaceChildren();
+  if (!token) return renderLogin();
+  const view = h('main');
+  $app.append(h('div', { class: 'wrap' },
+    h('nav', {}, h('h1', {}, 'NOVA HUB'),
+      Object.entries(tabs).map(([k, v]) => h('button', { class: k === tab ? 'on' : '', onclick: () => { tab = k; render(); } }, v)),
+      h('button', { onclick: logout }, 'Cerrar sesión')),
+    view));
+  views[tab](view).catch(e => view.append(h('p', { class: 'err' }, e.message)));
+}
+function renderLogin() {
+  const email = h('input', { type: 'email', placeholder: 'Email', autocomplete: 'username' });
+  const pass = h('input', { type: 'password', placeholder: 'Contraseña', autocomplete: 'current-password' });
+  const err = h('div', { class: 'err' });
+  const go = async () => {
+    try {
+      const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email.value, password: pass.value }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      if (j.user.role !== 'admin') throw new Error('Esta cuenta no es administradora');
+      token = j.token; localStorage.setItem('nh_admin_token', token); render();
+    } catch (e) { err.textContent = e.message; }
+  };
+  pass.addEventListener('keydown', e => e.key === 'Enter' && go());
+  $app.append(h('div', { id: 'login' }, h('h1', {}, 'NOVA HUB · Admin'), email, pass, err, h('button', { class: 'b', onclick: go }, 'Entrar')));
+}
+
+const views = {
+  async stats(v) {
+    const s = await api('GET', '/admin/stats');
+    const max = Math.max(1, ...s.newUsersPerDay.map(x => x.c));
+    v.append(h('h2', {}, 'Estadísticas'),
+      h('div', { class: 'grid' }, [['Usuarios', s.users], ['Premium', s.premium], ['Activos 24 h', s.active24h], ['Usos de IA hoy', s.aiToday], ['Impresiones de anuncios', s.adImpressions], ['Clics en anuncios', s.adClicks]]
+        .map(([l, n]) => h('div', { class: 'card stat' }, h('b', {}, n), h('span', {}, l)))),
+      h('div', { class: 'card' }, h('h3', {}, 'Registros últimos 14 días'),
+        s.newUsersPerDay.length ? h('div', { class: 'bars' }, s.newUsersPerDay.map(d => h('i', { title: d.d + ': ' + d.c, style: `height:${Math.round(d.c / max * 100)}%` }))) : h('p', {}, 'Sin datos aún')),
+      h('div', { class: 'card' }, h('h3', {}, 'Funciones más usadas (30 días)'),
+        h('table', {}, s.topFeatures.map(f => h('tr', {}, h('td', {}, f.type), h('td', {}, f.c))))));
+  },
+  async users(v) {
+    const q = h('input', { placeholder: 'Buscar por nombre o email' });
+    const box = h('div', { class: 'card' });
+    const load = act(async () => {
+      const us = await api('GET', '/admin/users?q=' + encodeURIComponent(q.value));
+      box.replaceChildren(h('table', {}, h('tr', {}, ['ID', 'Usuario', 'Estado', 'Premium hasta', 'Acciones'].map(x => h('th', {}, x))),
+        us.map(u => h('tr', {},
+          h('td', {}, u.id), h('td', {}, h('b', {}, u.name), h('br'), u.email),
+          h('td', {}, h('span', { class: 'tag' }, u.role), ' ', u.banned ? h('span', { class: 'tag r' }, 'suspendido') : null),
+          h('td', {}, u.premium_until > Date.now() ? h('span', { class: 'tag p' }, fmt(u.premium_until)) : '—'),
+          h('td', {},
+            h('button', { class: 's', onclick: act(async () => { const d = prompt('¿Cuántos días de Premium regalar?', '30'); if (d) { await api('PUT', '/admin/users/' + u.id, { grantDays: +d }); load(); } }) }, '+Premium'), ' ',
+            u.premium_until > Date.now() ? h('button', { class: 's', onclick: act(async () => { await api('PUT', '/admin/users/' + u.id, { revokePremium: true }); load(); }) }, 'Quitar') : null, ' ',
+            h('button', { class: 's', onclick: act(async () => { await api('PUT', '/admin/users/' + u.id, { banned: !u.banned }); load(); }) }, u.banned ? 'Reactivar' : 'Suspender'), ' ',
+            h('button', { class: 's', onclick: act(async () => { await api('PUT', '/admin/users/' + u.id, { role: u.role === 'admin' ? 'user' : 'admin' }); load(); }) }, u.role === 'admin' ? 'Quitar admin' : 'Hacer admin'), ' ',
+            h('button', { class: 's d', onclick: act(async () => { if (confirm('¿Borrar a ' + u.email + ' y todos sus datos?')) { await api('DELETE', '/admin/users/' + u.id); load(); } }) }, 'Borrar'))))));
+    });
+    q.addEventListener('input', () => { clearTimeout(q._t); q._t = setTimeout(load, 300); });
+    v.append(h('h2', {}, 'Usuarios'), h('div', { class: 'row' }, q), box); load();
+  },
+  async features(v) {
+    const fs = await api('GET', '/admin/features');
+    const cats = [...new Set(fs.map(f => f.category))];
+    v.append(h('h2', {}, 'Funciones'), h('p', { class: 'tag' }, 'Los cambios se aplican en la app la próxima vez que cargue la configuración.'),
+      cats.map(c => h('div', { class: 'card' }, h('h3', {}, c), h('table', {},
+        fs.filter(f => f.category === c).map(f => h('tr', {}, h('td', {}, f.name),
+          h('td', {}, h('label', {}, h('input', { type: 'checkbox', checked: !!f.enabled, onchange: act(async e => { await api('PUT', '/admin/features/' + f.key, { enabled: e.target.checked }); toast('Guardado'); }) }), ' Activa')),
+          h('td', {}, h('label', {}, h('input', { type: 'checkbox', checked: !!f.premium_only, onchange: act(async e => { await api('PUT', '/admin/features/' + f.key, { premium_only: e.target.checked }); toast('Guardado'); }) }), ' Solo Premium'))))))));
+  },
+  async notifs(v) {
+    const title = h('input', { placeholder: 'Título', maxlength: 80 }), body = h('textarea', { placeholder: 'Mensaje', maxlength: 400 });
+    const ann = h('input', { placeholder: 'Texto del anuncio global (vacío = ninguno)', style: 'width:100%' });
+    ann.value = (await api('GET', '/admin/announcement')).text;
+    const list = h('div', { class: 'card' });
+    const load = act(async () => {
+      const ns = await api('GET', '/admin/notifications');
+      list.replaceChildren(h('h3', {}, 'Enviadas'), h('table', {}, ns.map(n => h('tr', {}, h('td', {}, fmt(n.created_at)), h('td', {}, h('b', {}, n.title), h('br'), n.body),
+        h('td', {}, h('button', { class: 's d', onclick: act(async () => { await api('DELETE', '/admin/notifications/' + n.id); load(); }) }, 'Borrar'))))));
+    });
+    v.append(h('h2', {}, 'Notificaciones'),
+      h('div', { class: 'card' }, h('h3', {}, 'Enviar notificación a todos'), h('div', { class: 'row' }, title), body, h('br'),
+        h('button', { class: 'b', onclick: act(async () => { await api('POST', '/admin/notifications', { title: title.value, body: body.value }); title.value = body.value = ''; toast('Enviada'); load(); }) }, 'Enviar')),
+      h('div', { class: 'card' }, h('h3', {}, 'Anuncio global (banner en la app)'), ann, h('br'), h('br'),
+        h('button', { class: 'b', onclick: act(async () => { await api('PUT', '/admin/announcement', { text: ann.value }); toast('Guardado'); }) }, 'Guardar')),
+      list); load();
+  },
+  async subs(v) {
+    const plans = await api('GET', '/admin/plans');
+    const name = h('input', { placeholder: 'Nombre' }), price = h('input', { placeholder: 'Precio (ej. USD 2.99)' }), days = h('input', { type: 'number', placeholder: 'Días', value: 30, style: 'width:90px' }), desc = h('input', { placeholder: 'Descripción', style: 'flex:1;min-width:200px' });
+    const cdays = h('input', { type: 'number', value: 30, style: 'width:90px' }), ccount = h('input', { type: 'number', value: 5, style: 'width:80px' }), out = h('pre');
+    const codes = h('div', { class: 'card' });
+    const loadCodes = act(async () => {
+      const cs = await api('GET', '/admin/codes');
+      codes.replaceChildren(h('h3', {}, 'Códigos'), h('table', {}, cs.map(c => h('tr', {}, h('td', {}, h('code', {}, c.code)), h('td', {}, c.days + ' días'), h('td', {}, c.used_by ? 'usado por #' + c.used_by : h('span', { class: 'tag p' }, 'disponible'))))));
+    });
+    v.append(h('h2', {}, 'Suscripciones'),
+      h('div', { class: 'card' }, h('h3', {}, 'Planes'), h('table', {}, plans.map(p => h('tr', {}, h('td', {}, h('b', {}, p.name), h('br'), p.description), h('td', {}, p.price), h('td', {}, p.days + ' días'),
+        h('td', {}, h('label', {}, h('input', { type: 'checkbox', checked: !!p.active, onchange: act(async e => { await api('PUT', '/admin/plans/' + p.id, { active: e.target.checked }); toast('Guardado'); }) }), ' Activo')),
+        h('td', {}, h('button', { class: 's d', onclick: act(async () => { if (confirm('¿Borrar plan?')) { await api('DELETE', '/admin/plans/' + p.id); tab = 'subs'; render(); } }) }, 'Borrar'))))),
+        h('div', { class: 'row' }, name, price, days, desc, h('button', { class: 'b', onclick: act(async () => { await api('POST', '/admin/plans', { name: name.value, price: price.value, days: +days.value, description: desc.value }); render(); }) }, 'Agregar plan'))),
+      h('div', { class: 'card' }, h('h3', {}, 'Generar códigos Premium'),
+        h('p', {}, 'Los usuarios los canjean en la app (Perfil → Premium). Úsalos para ventas manuales, sorteos o integrar tu pasarela de pago.'),
+        h('div', { class: 'row' }, 'Cantidad', ccount, 'Días', cdays, h('button', { class: 'b', onclick: act(async () => { const r = await api('POST', '/admin/codes', { days: +cdays.value, count: +ccount.value }); out.textContent = r.codes.join('\n'); loadCodes(); }) }, 'Generar')), out),
+      codes); loadCodes();
+  },
+  async ads(v) {
+    const ads = await api('GET', '/admin/ads');
+    const t = h('input', { placeholder: 'Título' }), b = h('input', { placeholder: 'Texto', style: 'flex:1;min-width:220px' }), u = h('input', { placeholder: 'URL (opcional) https://…' });
+    v.append(h('h2', {}, 'Anuncios'), h('p', { class: 'tag' }, 'Los usuarios Premium no ven anuncios.'),
+      h('div', { class: 'card' }, h('table', {}, h('tr', {}, ['Anuncio', 'Impresiones', 'Clics', 'Activo', ''].map(x => h('th', {}, x))),
+        ads.map(a => h('tr', {}, h('td', {}, h('b', {}, a.title), h('br'), a.body), h('td', {}, a.impressions), h('td', {}, a.clicks),
+          h('td', {}, h('input', { type: 'checkbox', checked: !!a.active, onchange: act(async e => { await api('PUT', '/admin/ads/' + a.id, { active: e.target.checked }); toast('Guardado'); }) })),
+          h('td', {}, h('button', { class: 's d', onclick: act(async () => { await api('DELETE', '/admin/ads/' + a.id); render(); }) }, 'Borrar'))))),
+        h('div', { class: 'row' }, t, b, u, h('button', { class: 'b', onclick: act(async () => { await api('POST', '/admin/ads', { title: t.value, body: b.value, url: u.value }); render(); }) }, 'Crear anuncio'))));
+  },
+  async trivia(v) {
+    const ts = await api('GET', '/admin/trivia');
+    const q = h('input', { placeholder: 'Pregunta', style: 'flex:1;min-width:240px' }), opts = h('input', { placeholder: 'Opciones separadas por | (ej. Rojo|Azul|Verde)', style: 'flex:1;min-width:240px' }), ok = h('input', { type: 'number', min: 1, value: 1, style: 'width:70px', title: 'Nº de la opción correcta' });
+    v.append(h('h2', {}, 'Preguntas de trivia'),
+      h('div', { class: 'card' }, h('div', { class: 'row' }, q, opts, 'Correcta Nº', ok, h('button', { class: 'b', onclick: act(async () => { await api('POST', '/admin/trivia', { question: q.value, options: opts.value.split('|').map(s => s.trim()).filter(Boolean), correct: +ok.value - 1 }); render(); }) }, 'Agregar'))),
+      h('div', { class: 'card' }, h('table', {}, ts.map(t => h('tr', {}, h('td', {}, t.question), h('td', {}, t.options.map((o, i) => i === t.correct ? h('b', {}, o + ' ✓ ') : o + ' · ')),
+        h('td', {}, h('button', { class: 's d', onclick: act(async () => { await api('DELETE', '/admin/trivia/' + t.id); render(); }) }, 'Borrar')))))));
+  },
+};
+render();
+</script>
+</body>
+</html>

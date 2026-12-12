@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nova_bg">#FF07050F</color>
+    <color name="nova_violet">#FF8B5CF6</color>
+    <color name="nova_blue">#FF38BDF8</color>
+    <color name="nova_text">#FFECE9FF</color>
+    <color name="nova_muted">#FF9A92C4</color>
+</resources>

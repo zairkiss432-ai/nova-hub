@@ -1,0 +1,10 @@
+{
+  "name": "nova-hub-backend",
+  "version": "1.0.0",
+  "description": "Backend y panel de administración de NOVA HUB",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=22.5" },
+  "dependencies": { "express": "^4.21.2" }
+}
