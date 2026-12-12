@@ -30,7 +30,10 @@ class Prefs(private val ctx: Context) {
         private set
     var guest by mutableStateOf(sp.getBoolean("guest", false))
         private set
-    var serverUrl by mutableStateOf(sp.getString("server", null) ?: BuildConfig.API_URL)
+    var serverUrl by mutableStateOf(
+        sp.getString("server", null)?.takeUnless { it.contains("10.0.2.2") && !BuildConfig.API_URL.contains("10.0.2.2") }
+            ?: BuildConfig.API_URL
+    )
         private set
     var themeId by mutableStateOf(sp.getString("theme", "nova") ?: "nova")
         private set

@@ -79,7 +79,7 @@ fun AuthScreen(nav: NavController) {
         Box(Modifier.size(88.dp).clip(CircleShape).background(Brush.linearGradient(listOf(pal.primary, pal.secondary))), contentAlignment = Alignment.Center) {
             Text("N", fontSize = 48.sp, fontWeight = FontWeight.Black, color = Color.White)
         }
-        Text("NOVA HUB", fontSize = 30.sp, fontWeight = FontWeight.Black)
+        Text("NOVA HUB", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Color(0xFFECE9FF))
         Text(if (register) "Crea tu cuenta" else "Inicia sesión", color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (register) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Nombre") }, singleLine = true)
         OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true,
