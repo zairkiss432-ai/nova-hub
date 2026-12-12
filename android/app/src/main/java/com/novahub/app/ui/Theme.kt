@@ -2,10 +2,15 @@ package com.novahub.app.ui
 
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import com.novahub.app.G
+import com.novahub.app.R
 
 data class NovaPalette(
     val id: String, val name: String,
@@ -24,6 +29,28 @@ val ACCENTS = listOf(
     0xFFFACC15, 0xFFFB923C, 0xFFF472B6, 0xFFEF4444
 ).map { it.toInt() }
 
+val Poppins = FontFamily(
+    Font(R.font.poppins_regular, FontWeight.Normal),
+    Font(R.font.poppins_medium, FontWeight.Medium),
+    Font(R.font.poppins_semibold, FontWeight.SemiBold),
+    Font(R.font.poppins_bold, FontWeight.Bold),
+    Font(R.font.poppins_extrabold, FontWeight.ExtraBold),
+    Font(R.font.poppins_extrabold, FontWeight.Black)
+)
+
+private val Base = Typography()
+val NovaTypography = Typography(
+    displayLarge = Base.displayLarge.copy(fontFamily = Poppins), displayMedium = Base.displayMedium.copy(fontFamily = Poppins),
+    displaySmall = Base.displaySmall.copy(fontFamily = Poppins), headlineLarge = Base.headlineLarge.copy(fontFamily = Poppins),
+    headlineMedium = Base.headlineMedium.copy(fontFamily = Poppins), headlineSmall = Base.headlineSmall.copy(fontFamily = Poppins),
+    titleLarge = Base.titleLarge.copy(fontFamily = Poppins, fontWeight = FontWeight.SemiBold),
+    titleMedium = Base.titleMedium.copy(fontFamily = Poppins, fontWeight = FontWeight.SemiBold),
+    titleSmall = Base.titleSmall.copy(fontFamily = Poppins), bodyLarge = Base.bodyLarge.copy(fontFamily = Poppins),
+    bodyMedium = Base.bodyMedium.copy(fontFamily = Poppins), bodySmall = Base.bodySmall.copy(fontFamily = Poppins),
+    labelLarge = Base.labelLarge.copy(fontFamily = Poppins), labelMedium = Base.labelMedium.copy(fontFamily = Poppins),
+    labelSmall = Base.labelSmall.copy(fontFamily = Poppins)
+)
+
 val LocalPalette = compositionLocalOf { PALETTES[0] }
 
 @Composable
@@ -40,6 +67,6 @@ fun NovaTheme(content: @Composable () -> Unit) {
         error = Color(0xFFFB7185)
     )
     CompositionLocalProvider(LocalPalette provides pal, LocalContentColor provides Color(0xFFECE9FF)) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, typography = NovaTypography, content = content)
     }
 }
