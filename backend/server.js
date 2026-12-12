@@ -99,7 +99,7 @@ function seed() {
       ['calculator', 'Calculadora', 'Herramientas', 0], ['converter', 'Conversor de unidades', 'Herramientas', 0],
       ['pdf', 'Lector PDF', 'Herramientas', 0], ['notes', 'Bloc de notas', 'Herramientas', 0],
       ['scanner', 'Escáner de documentos', 'Herramientas', 1], ['timer', 'Cronómetro y temporizador', 'Herramientas', 0],
-      ['files', 'Administrador de archivos', 'Herramientas', 0],
+      ['files', 'Administrador de archivos', 'Herramientas', 0], ['weather', 'Clima', 'Herramientas', 0], ['tasks', 'Tareas', 'Herramientas', 0],
       ['browser', 'Navegador', 'Internet', 0], ['personalize', 'Personalización avanzada', 'Personalización', 1],
     ];
     const ins = db.prepare('INSERT INTO features(key,name,category,enabled,premium_only) VALUES(?,?,?,1,?)');

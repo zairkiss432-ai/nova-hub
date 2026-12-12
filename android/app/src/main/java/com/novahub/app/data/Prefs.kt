@@ -101,6 +101,21 @@ class Prefs(private val ctx: Context) {
         sp.edit().putString("bookmarks", JSONArray(list.map { JSONObject().put("title", it.title).put("url", it.url) }).toString()).apply()
     }
 
+    // ---- Tareas ----
+    var tasks by mutableStateOf(readTasks())
+    private fun readTasks(): List<Pair<String, Boolean>> = try {
+        val a = JSONArray(sp.getString("tasks", "[]"))
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> o.optString("t") to o.optBoolean("d") } }
+    } catch (e: Exception) { emptyList() }
+    fun saveTasks(list: List<Pair<String, Boolean>>) {
+        tasks = list
+        sp.edit().putString("tasks", JSONArray(list.map { JSONObject().put("t", it.first).put("d", it.second) }).toString()).apply()
+    }
+
+    // ---- Ciudad del clima ----
+    var weatherCity by mutableStateOf(sp.getString("wcity", "Buenos Aires|-34.6037|-58.3816") ?: "Buenos Aires|-34.6037|-58.3816")
+    fun putWeatherCity(v: String) { weatherCity = v; sp.edit().putString("wcity", v).apply() }
+
     fun clearUserData() {
         putSession("", "")
     }
