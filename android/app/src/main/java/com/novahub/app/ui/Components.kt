@@ -7,7 +7,10 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -76,7 +79,24 @@ fun NovaBackground(content: @Composable BoxScope.() -> Unit) {
             Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.4f)
             Box(Modifier.fillMaxSize().background(Color(0x9905030C)))
         }
+        GlowOrbs()
         content()
+    }
+}
+
+/** Luces de neón que flotan despacio detrás de la interfaz. */
+@Composable
+private fun GlowOrbs() {
+    val pal = LocalPalette.current
+    val t = rememberInfiniteTransition(label = "orbs")
+    val a by t.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Reverse), label = "a")
+    val b by t.animateFloat(0f, 1f, infiniteRepeatable(tween(19000, easing = LinearEasing), RepeatMode.Reverse), label = "b")
+    Canvas(Modifier.fillMaxSize()) {
+        val r = size.minDimension * 0.85f
+        val c1 = Offset(size.width * (0.15f + 0.5f * a), size.height * (0.12f + 0.12f * b))
+        val c2 = Offset(size.width * (0.9f - 0.5f * b), size.height * (0.8f - 0.15f * a))
+        drawCircle(Brush.radialGradient(listOf(pal.primary.copy(alpha = 0.28f), Color.Transparent), c1, r), r, c1)
+        drawCircle(Brush.radialGradient(listOf(pal.secondary.copy(alpha = 0.22f), Color.Transparent), c2, r), r, c2)
     }
 }
 
