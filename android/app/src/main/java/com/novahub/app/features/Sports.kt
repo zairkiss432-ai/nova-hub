@@ -46,6 +46,13 @@ private val SPORTS = listOf(
     ), "https://www.sofascore.com/es-la/volleyball"),
 )
 
+private val FREE = listOf(
+    "TV Pública Play (gratis)" to "https://www.tvpublica.com.ar", "Telefe en vivo (gratis)" to "https://www.telefe.com",
+    "El Trece en vivo (gratis)" to "https://www.eltrecetv.com.ar", "CONMEBOL TV (YouTube)" to "https://www.youtube.com/@CONMEBOL",
+    "Vóley: Volleyball World (YouTube)" to "https://www.youtube.com/@VolleyballWorld", "NBA (YouTube, resúmenes)" to "https://www.youtube.com/@NBA",
+    "UEFA (YouTube, resúmenes)" to "https://www.youtube.com/@UEFA", "Pluto TV (canales gratis)" to "https://pluto.tv/latam"
+)
+
 private val WATCH = listOf(
     "ESPN / Disney+" to "https://www.disneyplus.com", "TNT Sports" to "https://www.tntsports.com.ar",
     "Paramount+" to "https://www.paramountplus.com", "TV Pública Play" to "https://www.tvpublica.com.ar",
@@ -125,6 +132,15 @@ fun SportsScreen(nav: NavController) {
                 item {
                     OutlinedButton(onClick = { G.browserQuery = SPORTS[sport].moreUrl; nav.navigate("browser") }, Modifier.fillMaxWidth()) {
                         Text("Ver todas las ligas en el navegador")
+                    }
+                    Text("🆓 Gratis y legal", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    Text("Señal abierta y canales oficiales. Los partidos grandes suelen estar solo en TV paga.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FREE.chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (n, u) ->
+                                NeonCard(Modifier.weight(1f), onClick = { G.browserQuery = u; nav.navigate("browser") }) { Text(n, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                            }
+                        }
                     }
                     Text("📺 Dónde ver en vivo", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                     Text("Plataformas oficiales (la disponibilidad depende de tu país y del partido)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
