@@ -144,7 +144,7 @@ const views = {
   },
   async subs(v) {
     const plans = await api('GET', '/admin/plans');
-    const name = h('input', { placeholder: 'Nombre' }), price = h('input', { placeholder: 'Precio (ej. USD 2.99)' }), days = h('input', { type: 'number', placeholder: 'Días', value: 30, style: 'width:90px' }), desc = h('input', { placeholder: 'Descripción', style: 'flex:1;min-width:200px' });
+    const name = h('input', { placeholder: 'Nombre' }), price = h('input', { placeholder: 'Precio (ej. USD 2.99)' }), amount = h('input', { type: 'number', placeholder: 'Pesos ARS', style: 'width:100px' }), days = h('input', { type: 'number', placeholder: 'Días', value: 30, style: 'width:90px' }), desc = h('input', { placeholder: 'Descripción', style: 'flex:1;min-width:200px' });
     const cdays = h('input', { type: 'number', value: 30, style: 'width:90px' }), ccount = h('input', { type: 'number', value: 5, style: 'width:80px' }), out = h('pre');
     const codes = h('div', { class: 'card' });
     const loadCodes = act(async () => {
@@ -152,10 +152,10 @@ const views = {
       codes.replaceChildren(h('h3', {}, 'Códigos'), h('table', {}, cs.map(c => h('tr', {}, h('td', {}, h('code', {}, c.code)), h('td', {}, c.days + ' días'), h('td', {}, c.used_by ? 'usado por #' + c.used_by : h('span', { class: 'tag p' }, 'disponible'))))));
     });
     v.append(h('h2', {}, 'Suscripciones'),
-      h('div', { class: 'card' }, h('h3', {}, 'Planes'), h('table', {}, plans.map(p => h('tr', {}, h('td', {}, h('b', {}, p.name), h('br'), p.description), h('td', {}, p.price), h('td', {}, p.days + ' días'),
+      h('div', { class: 'card' }, h('h3', {}, 'Planes'), h('table', {}, plans.map(p => h('tr', {}, h('td', {}, h('b', {}, p.name), h('br'), p.description), h('td', {}, p.price), h('td', {}, h('input', { type: 'number', placeholder: 'ARS', value: p.amount || '', style: 'width:100px', title: 'Precio en pesos argentinos para Mercado Pago', onchange: act(async e => { await api('PUT', '/admin/plans/' + p.id, { amount: e.target.value }); toast('Precio en ARS guardado'); }) })), h('td', {}, p.days + ' días'),
         h('td', {}, h('label', {}, h('input', { type: 'checkbox', checked: !!p.active, onchange: act(async e => { await api('PUT', '/admin/plans/' + p.id, { active: e.target.checked }); toast('Guardado'); }) }), ' Activo')),
         h('td', {}, h('button', { class: 's d', onclick: act(async () => { if (confirm('¿Borrar plan?')) { await api('DELETE', '/admin/plans/' + p.id); tab = 'subs'; render(); } }) }, 'Borrar'))))),
-        h('div', { class: 'row' }, name, price, days, desc, h('button', { class: 'b', onclick: act(async () => { await api('POST', '/admin/plans', { name: name.value, price: price.value, days: +days.value, description: desc.value }); render(); }) }, 'Agregar plan'))),
+        h('div', { class: 'row' }, name, price, amount, days, desc, h('button', { class: 'b', onclick: act(async () => { await api('POST', '/admin/plans', { name: name.value, price: price.value, amount: amount.value, days: +days.value, description: desc.value }); render(); }) }, 'Agregar plan'))),
       h('div', { class: 'card' }, h('h3', {}, 'Generar códigos Premium'),
         h('p', {}, 'Los usuarios los canjean en la app (Perfil → Premium). Úsalos para ventas manuales, sorteos o integrar tu pasarela de pago.'),
         h('div', { class: 'row' }, 'Cantidad', ccount, 'Días', cdays, h('button', { class: 'b', onclick: act(async () => { const r = await api('POST', '/admin/codes', { days: +cdays.value, count: +ccount.value }); out.textContent = r.codes.join('\n'); loadCodes(); }) }, 'Generar')), out),

@@ -25,7 +25,7 @@ data class User(
 
 data class Feature(val key: String, val name: String, val category: String, val enabled: Boolean, val premiumOnly: Boolean)
 data class Ad(val id: Int, val title: String, val body: String, val url: String)
-data class Plan(val id: Int, val name: String, val price: String, val days: Int, val description: String)
+data class Plan(val id: Int, val name: String, val price: String, val days: Int, val description: String, val amount: Double = 0.0)
 
 enum class Access { OK, DISABLED, PREMIUM }
 
@@ -37,6 +37,7 @@ class AppState(val ctx: Context, val prefs: Prefs, val api: Api) {
     var features by mutableStateOf<Map<String, Feature>>(emptyMap())
     var ads by mutableStateOf<List<Ad>>(emptyList())
     var plans by mutableStateOf<List<Plan>>(emptyList())
+    var paymentsEnabled by mutableStateOf(false)
     var announcement by mutableStateOf("")
     var aiUsed by mutableIntStateOf(0)
     var aiLimit by mutableIntStateOf(0)
@@ -76,8 +77,9 @@ class AppState(val ctx: Context, val prefs: Prefs, val api: Api) {
                     it.getBoolean("enabled"), it.getBoolean("premiumOnly"))
             }
             ads = c.getJSONArray("ads").objs().map { Ad(it.getInt("id"), it.getString("title"), it.getString("body"), it.optString("url")) }
+            paymentsEnabled = c.optBoolean("payments", false)
             plans = c.getJSONArray("plans").objs().map {
-                Plan(it.getInt("id"), it.getString("name"), it.getString("price"), it.getInt("days"), it.optString("description"))
+                Plan(it.getInt("id"), it.getString("name"), it.getString("price"), it.getInt("days"), it.optString("description"), it.optDouble("amount", 0.0).let { a -> if (a.isNaN()) 0.0 else a })
             }
             announcement = c.optString("announcement")
             configError = null

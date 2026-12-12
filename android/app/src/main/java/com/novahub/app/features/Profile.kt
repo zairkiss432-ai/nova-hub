@@ -302,7 +302,25 @@ fun PremiumScreen(nav: NavController) {
                     Row { Text(p.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text(p.price, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold) }
                     Text("${p.days} días de acceso", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (p.description.isNotBlank()) Text(p.description, fontSize = 13.sp)
+                    if (G.paymentsEnabled && G.loggedIn && p.amount > 0) {
+                        Spacer(Modifier.height(6.dp))
+                        Button(enabled = !st.loading, onClick = {
+                            st.launch(scope) {
+                                val r = G.api.obj("POST", "/api/premium/checkout", JSONObject().put("planId", p.id))
+                                G.browserQuery = r.getString("url"); nav.navigate("browser")
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("💳 Pagar con Mercado Pago") }
+                    }
                 }
+            }
+            if (G.paymentsEnabled && G.loggedIn) {
+                OutlinedButton(onClick = {
+                    st.launch(scope) {
+                        val me = G.api.obj("GET", "/api/me")
+                        G.updateUser(me.getJSONObject("user")); G.refresh()
+                        ctx.toast(if (G.user?.premium == true) "¡Premium activo! 💎" else "Todavía no se acreditó el pago")
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("🔄 Ya pagué, actualizar") }
             }
             if (!G.loggedIn) {
                 Button(onClick = { nav.navigate("auth") }, modifier = Modifier.fillMaxWidth()) { Text("Inicia sesión para activar Premium") }

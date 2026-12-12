@@ -4,7 +4,7 @@ process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:os').tmpdir(
 process.env.ADMIN_PASSWORD = 'AdminPass123';
 process.env.AI_BASE_URL = 'http://127.0.0.1:0'; // fuerza fallo controlado de IA
 const assert = require('node:assert/strict');
-const { app } = require('./server');
+const { app, db, backup, restore, applyMpPayment } = require('./server');
 
 (async () => {
   const srv = app.listen(0);
@@ -64,6 +64,42 @@ const { app } = require('./server');
   r = await call('DELETE', '/api/admin/users/' + uid, null, adm); assert.equal(r.status, 200); ok('borrar usuario');
   r = await call('PUT', '/api/admin/announcement', { text: 'Mantenimiento' }, adm);
   r = await call('GET', '/api/config'); assert.equal(r.body.announcement, 'Mantenimiento'); ok('anuncio global');
+
+  // --- Pagos y respaldo (con servicios externos simulados)
+  r = await call('POST', '/api/premium/checkout', { planId: 1 }, adm); assert.equal(r.status, 503); ok('pagos sin configurar → 503');
+  const realFetch = global.fetch;
+  const store = { file: null, sha: 0 };
+  global.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    const json = (code, o) => new Response(JSON.stringify(o), { status: code, headers: { 'content-type': 'application/json' } });
+    if (u.startsWith('https://api.github.com/')) {
+      if ((opts.method || 'GET') === 'PUT') {
+        const b = JSON.parse(opts.body);
+        if (store.file && b.sha !== String(store.sha)) return json(409, {});
+        store.file = b.content; store.sha++; return json(200, { content: { sha: String(store.sha) } });
+      }
+      return store.file ? json(200, { sha: String(store.sha), content: store.file }) : json(404, {});
+    }
+    if (u.startsWith('https://api.mercadopago.com/v1/payments/')) {
+      return json(200, { status: 'approved', external_reference: `${uid2}:${planId}` });
+    }
+    return realFetch(url, opts);
+  };
+  process.env.BACKUP_GH_TOKEN = 'x'; process.env.BACKUP_GH_REPO = 'o/r';
+  r = await call('POST', '/api/auth/register', { email: 'bk@test.com', name: 'Bk', password: 'password123' }); assert.equal(r.status, 200);
+  const uid2 = r.body.user.id;
+  const planId = db.prepare('SELECT id FROM plans LIMIT 1').get().id;
+  assert.equal(await backup(), true); ok('respaldo creado');
+  assert.equal(await backup(), true); ok('respaldo actualizado (sha)');
+  db.exec('DELETE FROM users'); assert.equal(db.prepare('SELECT COUNT(*) c FROM users').get().c, 0);
+  assert.equal(await restore(), true);
+  assert.ok(db.prepare("SELECT 1 FROM users WHERE email='bk@test.com'").get()); ok('restauración recupera usuarios');
+  process.env.MP_ACCESS_TOKEN = 'tok'; process.env.BACKUP_GH_TOKEN = '';
+  await applyMpPayment('123'); await applyMpPayment('123');
+  const pu = db.prepare('SELECT premium_until FROM users WHERE id=?').get(uid2).premium_until;
+  const days = db.prepare('SELECT days FROM plans WHERE id=?').get(planId).days;
+  assert.ok(pu > Date.now() + (days - 1) * 86400000 && pu < Date.now() + (days + 1) * 86400000); ok('pago aprobado activa Premium una sola vez');
+  global.fetch = realFetch; delete process.env.MP_ACCESS_TOKEN;
 
   srv.close();
   console.log(`\nTodas las pruebas pasaron (${n}).`);

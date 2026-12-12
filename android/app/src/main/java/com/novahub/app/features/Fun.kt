@@ -252,7 +252,6 @@ fun NewsScreen(nav: NavController) {
 }
 
 // ---------------------------------------------------------------- Música
-private data class Track(val uri: Uri, val name: String)
 
 private fun fileName(ctx: android.content.Context, uri: Uri): String =
     ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
@@ -265,41 +264,29 @@ private fun mmss(ms: Int): String = "%d:%02d".format(ms / 60000, (ms / 1000) % 6
 @Composable
 fun MusicScreen(nav: NavController) {
     val ctx = LocalContext.current
-    var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
-    var idx by remember { mutableIntStateOf(-1) }
-    var playing by remember { mutableStateOf(false) }
+    val tracks = MusicEngine.tracks
+    val idx = MusicEngine.idx
+    val playing = MusicEngine.playing
+    val prepared = MusicEngine.prepared
+    val dur = MusicEngine.dur
     var pos by remember { mutableIntStateOf(0) }
-    var dur by remember { mutableIntStateOf(0) }
-    var prepared by remember { mutableStateOf(false) }
-    val player = remember { MediaPlayer() }
-    DisposableEffect(Unit) { onDispose { runCatching { player.release() } } }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) tracks = tracks + uris.map { Track(it, fileName(ctx, it)) }
+        uris.forEach { runCatching { ctx.contentResolver.takePersistableUriPermission(it, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        if (uris.isNotEmpty()) MusicEngine.tracks = MusicEngine.tracks + uris.map { Track(it, fileName(ctx, it)) }
     }
-
-    fun play(i: Int) {
-        if (i !in tracks.indices) return
-        idx = i; prepared = false; playing = false
-        try {
-            player.reset()
-            player.setDataSource(ctx, tracks[i].uri)
-            player.setOnPreparedListener { it.start(); prepared = true; playing = true; dur = it.duration }
-            player.setOnCompletionListener { playing = false; if (i + 1 < tracks.size) play(i + 1) }
-            player.setOnErrorListener { _, _, _ -> ctx.toast("No se pudo reproducir esta pista"); playing = false; true }
-            player.prepareAsync()
-        } catch (e: Exception) { ctx.toast("No se pudo reproducir esta pista") }
-    }
+    fun play(i: Int) = MusicEngine.play(ctx, i) { ctx.toast("No se pudo reproducir esta pista") }
 
     LaunchedEffect(playing) {
         while (playing) {
-            pos = runCatching { player.currentPosition }.getOrDefault(0)
+            pos = MusicEngine.position
             delay(400)
         }
     }
 
     ScreenScaffold("Música", { nav.popBackStack() }, actions = {
         TextButton(onClick = { pick.launch(arrayOf("audio/*")) }) { Text("➕ Agregar") }
+        if (idx >= 0) TextButton(onClick = { MusicEngine.stop(ctx) }) { Text("⏹") }
     }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp)) {
             if (tracks.isEmpty()) {
@@ -308,14 +295,14 @@ fun MusicScreen(nav: NavController) {
                 NeonCard(Modifier.fillMaxWidth()) {
                     Text(tracks.getOrNull(idx)?.name ?: "Elige una pista", fontWeight = FontWeight.Bold, maxLines = 2)
                     Slider(value = pos.toFloat(), onValueChange = { pos = it.toInt() },
-                        onValueChangeFinished = { if (prepared) runCatching { player.seekTo(pos) } },
+                        onValueChangeFinished = { MusicEngine.seek(pos) },
                         valueRange = 0f..maxOf(dur, 1).toFloat(), enabled = prepared)
                     Row { Text(mmss(pos), fontSize = 12.sp); Spacer(Modifier.weight(1f)); Text(mmss(dur), fontSize = 12.sp) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = { play(if (idx > 0) idx - 1 else 0) }) { Text("⏮") }
                         Button(onClick = {
                             if (idx < 0) play(0)
-                            else if (playing) { player.pause(); playing = false } else if (prepared) { player.start(); playing = true }
+                            else MusicEngine.toggle(ctx)
                         }) { Text(if (playing) "⏸" else "▶") }
                         Button(onClick = { if (idx + 1 < tracks.size) play(idx + 1) }) { Text("⏭") }
                     }

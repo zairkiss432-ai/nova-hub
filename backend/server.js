@@ -164,6 +164,9 @@ function seed() {
   }
 }
 
+try { db.exec('ALTER TABLE plans ADD COLUMN amount REAL'); } catch (e) { /* ya existe */ }
+db.exec(`CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY, user_id INTEGER, plan_id INTEGER, days INTEGER, created_at INTEGER)`);
+
 // ---------- Seguridad ----------
 function hashPassword(pass, salt) {
   return crypto.scryptSync(pass, salt, 64).toString('hex');
@@ -309,6 +312,11 @@ function aiRoute(key, systemFor) {
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '2mb' }));
+// marcar cambios: cualquier petición que modifique datos programa un respaldo
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && BK().token) res.on('finish', () => { if (res.statusCode < 400) bkDirty = true; });
+  next();
+});
 app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
   next();
@@ -385,7 +393,8 @@ app.get('/api/config', auth(false), (req, res) => {
   if (ads.length) db.prepare(`UPDATE ads SET impressions=impressions+1 WHERE id=?`).run(ads[Math.floor(Math.random() * ads.length)].id);
   res.json({
     features, ads, premium,
-    plans: db.prepare('SELECT id,name,price,days,description FROM plans WHERE active=1').all(),
+    plans: db.prepare('SELECT id,name,price,days,description,amount FROM plans WHERE active=1').all(),
+    payments: !!process.env.MP_ACCESS_TOKEN,
     announcement: db.prepare('SELECT text FROM announcements WHERE id=1').get().text,
     aiLimits: { free: AI_LIMIT_FREE, premium: AI_LIMIT_PREMIUM },
   });
@@ -495,6 +504,112 @@ app.post('/api/premium/redeem', auth(), wrap((req, res) => {
   res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id)) });
 }));
 
+// --- Pagos con Mercado Pago (activos solo si defines MP_ACCESS_TOKEN)
+const publicUrl = () => (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const mpApi = (p, opts = {}) => fetch('https://api.mercadopago.com' + p, {
+  ...opts, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + process.env.MP_ACCESS_TOKEN, ...(opts.headers || {}) },
+});
+app.post('/api/premium/checkout', auth(), wrap(async (req, res) => {
+  if (!process.env.MP_ACCESS_TOKEN) return res.status(503).json({ error: 'Los pagos no están configurados todavía' });
+  const plan = db.prepare('SELECT * FROM plans WHERE id=? AND active=1').get(parseInt(req.body.planId, 10));
+  if (!plan) return res.status(404).json({ error: 'Plan no encontrado' });
+  if (!(plan.amount > 0)) return res.status(400).json({ error: 'Este plan no tiene precio en pesos' });
+  const base = publicUrl();
+  const pref = {
+    items: [{ title: 'NOVA HUB ' + plan.name, quantity: 1, unit_price: plan.amount, currency_id: 'ARS' }],
+    external_reference: `${req.user.id}:${plan.id}`,
+    ...(base ? { notification_url: base + '/api/premium/mp-webhook', back_urls: { success: base + '/pago-ok.html', failure: base + '/pago-ok.html', pending: base + '/pago-ok.html' } } : {}),
+  };
+  const r = await mpApi('/checkout/preferences', { method: 'POST', body: JSON.stringify(pref) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.init_point) return res.status(502).json({ error: 'Mercado Pago rechazó la solicitud' });
+  res.json({ url: j.init_point });
+}));
+app.post('/api/premium/mp-webhook', wrap(async (req, res) => {
+  res.json({ ok: true }); // responder rápido; Mercado Pago reintenta si no recibe 200
+  if (!process.env.MP_ACCESS_TOKEN) return;
+  const id = String((req.query['data.id'] || (req.body && req.body.data && req.body.data.id) || req.query.id || '')).replace(/\D/g, '');
+  if (!id || (req.query.type && req.query.type !== 'payment' && req.query.topic !== 'payment')) return;
+  try { await applyMpPayment(id); } catch (e) { console.error('mp-webhook', e.message); }
+}));
+async function applyMpPayment(id) {
+  const r = await mpApi('/v1/payments/' + id);
+  if (!r.ok) return;
+  const pay = await r.json();
+  if (pay.status !== 'approved') return;
+  const [uid, pid] = String(pay.external_reference || '').split(':').map(n => parseInt(n, 10));
+  const plan = db.prepare('SELECT * FROM plans WHERE id=?').get(pid);
+  const user = db.prepare('SELECT * FROM users WHERE id=?').get(uid);
+  if (!plan || !user) return;
+  if (db.prepare('SELECT 1 FROM payments WHERE id=?').get(String(id))) return; // ya aplicado
+  const until = Math.max(user.premium_until, now()) + plan.days * 86400000;
+  db.exec('BEGIN');
+  try {
+    db.prepare('INSERT INTO payments(id,user_id,plan_id,days,created_at) VALUES(?,?,?,?,?)').run(String(id), uid, pid, plan.days, now());
+    db.prepare('UPDATE users SET premium_until=? WHERE id=?').run(until, uid);
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  log(uid, 'premium', `pago ${id} +${plan.days} días`);
+}
+app.get('/pago-ok.html', (req, res) => res.type('html').send('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#0b0718;color:#ece9ff;font-family:sans-serif;text-align:center;padding:48px 20px"><h1>✅ ¡Gracias!</h1><p>Vuelve a NOVA HUB y toca <b>Ya pagué, actualizar</b>.</p>'));
+
+// ---------- Respaldo en GitHub (opcional) ----------
+// Define BACKUP_GH_TOKEN y BACKUP_GH_REPO (owner/repo PRIVADO) para que los datos sobrevivan a reinicios del servidor gratuito.
+const BK = () => ({ token: process.env.BACKUP_GH_TOKEN, repo: process.env.BACKUP_GH_REPO, file: process.env.BACKUP_GH_PATH || 'novahub-backup.json' });
+const ghApi = (path, opts = {}) => fetch('https://api.github.com/repos/' + BK().repo + '/contents/' + BK().file + path, {
+  ...opts, headers: { authorization: 'Bearer ' + BK().token, accept: 'application/vnd.github+json', 'user-agent': 'nova-hub', ...(opts.headers || {}) },
+});
+let bkSha = null, bkDirty = false, bkBusy = false;
+const tableNames = () => db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(t => t.name);
+
+async function backup() {
+  if (!BK().token || !BK().repo || bkBusy) return false;
+  bkBusy = true; bkDirty = false;
+  try {
+    const dump = {};
+    for (const t of tableNames()) dump[t] = db.prepare(`SELECT * FROM ${t}`).all();
+    const content = Buffer.from(JSON.stringify({ v: 1, at: now(), tables: dump })).toString('base64');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await ghApi('', { method: 'PUT', body: JSON.stringify({ message: 'backup', content, ...(bkSha ? { sha: bkSha } : {}) }) });
+      if (r.ok) { bkSha = (await r.json()).content.sha; return true; }
+      if (r.status === 409 || r.status === 422) { // sha desactualizado: consultarlo y reintentar
+        const g = await ghApi('');
+        bkSha = g.ok ? (await g.json()).sha : null;
+      } else { console.error('backup falló', r.status); break; }
+    }
+    bkDirty = true; return false;
+  } catch (e) { console.error('backup falló', e.message); bkDirty = true; return false; }
+  finally { bkBusy = false; }
+}
+
+async function restore() {
+  if (!BK().token || !BK().repo) return false;
+  try {
+    const r = await ghApi('');
+    if (!r.ok) return false;
+    const meta = await r.json(); bkSha = meta.sha;
+    let blob = meta.content ? Buffer.from(meta.content, 'base64').toString() : '';
+    if (!blob) { const raw = await ghApi('', { headers: { accept: 'application/vnd.github.raw+json' } }); blob = await raw.text(); }
+    const tables = JSON.parse(blob).tables || {};
+    const known = new Set(tableNames());
+    db.exec('BEGIN');
+    try {
+      for (const [t, rows] of Object.entries(tables)) {
+        if (!known.has(t)) continue;
+        db.exec(`DELETE FROM ${t}`);
+        for (const row of rows) {
+          const cols = Object.keys(row).filter(c => /^[a-z_][a-z0-9_]*$/i.test(c));
+          db.prepare(`INSERT OR REPLACE INTO ${t}(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).run(...cols.map(c => row[c]));
+        }
+      }
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    console.log('Datos restaurados desde el respaldo');
+    return true;
+  } catch (e) { console.error('restauración falló', e.message); return false; }
+}
+setInterval(() => { if (bkDirty) backup(); }, 30000).unref();
+
 // ---------- Administración ----------
 const admin = express.Router();
 admin.use(auth(), adminOnly);
@@ -566,15 +681,15 @@ admin.get('/plans', (req, res) => res.json(db.prepare('SELECT * FROM plans').all
 admin.post('/plans', (req, res) => {
   const b = req.body || {};
   if (!b.name || !b.price || !(parseInt(b.days, 10) > 0)) return res.status(400).json({ error: 'Datos incompletos' });
-  db.prepare('INSERT INTO plans(name,price,days,description) VALUES(?,?,?,?)').run(clamp(b.name, 60), clamp(b.price, 30), parseInt(b.days, 10), clamp(b.description, 300));
+  db.prepare('INSERT INTO plans(name,price,days,description,amount) VALUES(?,?,?,?,?)').run(clamp(b.name, 60), clamp(b.price, 30), parseInt(b.days, 10), clamp(b.description, 300), parseFloat(b.amount) > 0 ? parseFloat(b.amount) : null);
   res.json({ ok: true });
 });
 admin.put('/plans/:id', (req, res) => {
   const p = db.prepare('SELECT * FROM plans WHERE id=?').get(parseInt(req.params.id, 10));
   if (!p) return res.status(404).json({ error: 'No existe' });
   const b = { ...p, ...req.body };
-  db.prepare('UPDATE plans SET name=?, price=?, days=?, description=?, active=? WHERE id=?')
-    .run(clamp(b.name, 60), clamp(b.price, 30), parseInt(b.days, 10) || p.days, clamp(b.description, 300), b.active ? 1 : 0, p.id);
+  db.prepare('UPDATE plans SET name=?, price=?, days=?, description=?, active=?, amount=? WHERE id=?')
+    .run(clamp(b.name, 60), clamp(b.price, 30), parseInt(b.days, 10) || p.days, clamp(b.description, 300), b.active ? 1 : 0, parseFloat(b.amount) > 0 ? parseFloat(b.amount) : null, p.id);
   res.json({ ok: true });
 });
 admin.delete('/plans/:id', (req, res) => {
@@ -645,8 +760,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Error interno del servidor' });
 });
 
-seed();
-if (require.main === module) {
+async function start() {
+  await restore();
+  seed();
   app.listen(PORT, () => console.log(`NOVA HUB backend en http://localhost:${PORT}  (panel: /admin/)`));
+  if (BK().token) setTimeout(backup, 5000); // primer respaldo con lo restaurado/sembrado
 }
-module.exports = { app, db };
+if (require.main === module) start(); else seed();
+module.exports = { app, db, backup, restore, applyMpPayment };
