@@ -46,6 +46,13 @@ private val SPORTS = listOf(
     ), "https://www.sofascore.com/es-la/volleyball"),
 )
 
+private val WATCH = listOf(
+    "ESPN / Disney+" to "https://www.disneyplus.com", "TNT Sports" to "https://www.tntsports.com.ar",
+    "Paramount+" to "https://www.paramountplus.com", "TV Pública Play" to "https://www.tvpublica.com.ar",
+    "NBA League Pass" to "https://www.nba.com/watch", "Volleyball World TV" to "https://www.volleyballworld.tv",
+    "YouTube (canales oficiales)" to "https://www.youtube.com", "Twitch" to "https://www.twitch.tv"
+)
+
 private class Match(val league: String, val home: String, val away: String, val hs: String, val aws: String, val state: String, val detail: String, val time: String)
 
 private suspend fun fetchLeague(l: League, date: LocalDate): List<Match> = withContext(Dispatchers.IO) {
@@ -119,6 +126,16 @@ fun SportsScreen(nav: NavController) {
                     OutlinedButton(onClick = { G.browserQuery = SPORTS[sport].moreUrl; nav.navigate("browser") }, Modifier.fillMaxWidth()) {
                         Text("Ver todas las ligas en el navegador")
                     }
+                    Text("📺 Dónde ver en vivo", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    Text("Plataformas oficiales (la disponibilidad depende de tu país y del partido)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    WATCH.chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (n, u) ->
+                                NeonCard(Modifier.weight(1f), onClick = { G.browserQuery = u; nav.navigate("browser") }) { Text(n, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text("Marcadores de ESPN. Se actualizan al abrir o al cambiar de día.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                 }

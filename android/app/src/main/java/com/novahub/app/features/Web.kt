@@ -15,6 +15,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import java.io.ByteArrayInputStream
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -42,6 +44,14 @@ import com.novahub.app.data.Bookmark
 import com.novahub.app.ui.*
 import org.json.JSONArray
 import org.json.JSONObject
+
+/** Dominios de publicidad y rastreo que el navegador bloquea para que los videos no se interrumpan. */
+private val AD_HOSTS = listOf(
+    "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com", "adnxs.com", "taboola.com",
+    "outbrain.com", "popads.net", "popcash.net", "propellerads.com", "adsterra.com", "exoclick.com", "juicyads.com",
+    "trafficjunky.net", "onclickads.net", "revcontent.com", "mgid.com", "criteo.com", "pubmatic.com", "rubiconproject.com",
+    "openx.net", "adform.net", "smartadserver.com", "moatads.com", "scorecardresearch.com", "hotjar.com", "yandex.ru"
+)
 
 private val QUICK = listOf(
     "Google" to "https://www.google.com", "YouTube" to "https://www.youtube.com",
@@ -176,6 +186,11 @@ fun BrowserScreen(nav: NavController) {
                             settings.builtInZoomControls = true
                             settings.displayZoomControls = false
                             webViewClient = object : WebViewClient() {
+                                override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+                                    val h = r.url.host ?: return null
+                                    return if (AD_HOSTS.any { h == it || h.endsWith(".$it") })
+                                        WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
+                                }
                                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                                     val s = r.url.scheme ?: return true
                                     if (s == "http" || s == "https") return false
@@ -191,6 +206,7 @@ fun BrowserScreen(nav: NavController) {
                                     val act = activity
                                     if (act == null || fsView != null) { cb.onCustomViewHidden(); return }
                                     view.setBackgroundColor(android.graphics.Color.BLACK)
+                                    view.keepScreenOn = true
                                     (act.window.decorView as FrameLayout).addView(
                                         view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                                     )
