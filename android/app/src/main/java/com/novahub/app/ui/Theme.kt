@@ -38,7 +38,16 @@ val Poppins = FontFamily(
     Font(R.font.poppins_extrabold, FontWeight.Black)
 )
 
-private val Base = Typography()
+private val Base = Typography().let { t ->
+    val c = Color(0xFFECE9FF)
+    t.copy(
+        displayLarge = t.displayLarge.copy(color = c), displayMedium = t.displayMedium.copy(color = c), displaySmall = t.displaySmall.copy(color = c),
+        headlineLarge = t.headlineLarge.copy(color = c), headlineMedium = t.headlineMedium.copy(color = c), headlineSmall = t.headlineSmall.copy(color = c),
+        titleLarge = t.titleLarge.copy(color = c), titleMedium = t.titleMedium.copy(color = c), titleSmall = t.titleSmall.copy(color = c),
+        bodyLarge = t.bodyLarge.copy(color = c), bodyMedium = t.bodyMedium.copy(color = c), bodySmall = t.bodySmall.copy(color = c),
+        labelLarge = t.labelLarge.copy(color = c), labelMedium = t.labelMedium.copy(color = c), labelSmall = t.labelSmall.copy(color = c)
+    )
+}
 val NovaTypography = Typography(
     displayLarge = Base.displayLarge.copy(fontFamily = Poppins), displayMedium = Base.displayMedium.copy(fontFamily = Poppins),
     displaySmall = Base.displaySmall.copy(fontFamily = Poppins), headlineLarge = Base.headlineLarge.copy(fontFamily = Poppins),
