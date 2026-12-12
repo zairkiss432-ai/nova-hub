@@ -14,14 +14,22 @@ android {
         applicationId = "com.novahub.app"
         minSdk = 29            // Android 10+
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = run
+        versionName = "1.0.$run"
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
         // Solo se permite tráfico http si el servidor configurado es http (desarrollo local)
         manifestPlaceholders["cleartext"] = if (apiUrl.startsWith("http://")) "true" else "false"
     }
 
     signingConfigs {
+        // Clave fija (de depuración) incluida en el repositorio: así cada versión nueva se instala encima de la anterior.
+        getByName("debug") {
+            storeFile = file("nova-debug.jks")
+            storePassword = "novahub123"
+            keyAlias = "nova"
+            keyPassword = "novahub123"
+        }
         // Firma de release propia si defines estas variables de entorno; si no, se firma con la clave debug
         // para que el APK sea instalable directamente.
         if (System.getenv("NOVA_KEYSTORE") != null) {

@@ -208,7 +208,7 @@ fun ProfileScreen(nav: NavController) {
             OutlinedButton(onClick = { G.logout(); nav.navigate("auth") { popUpTo("home") { inclusive = true } } }, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") }
             if (user.role != "admin") TextButton(onClick = { confirmDelete = true }) { Text("Eliminar mi cuenta", color = MaterialTheme.colorScheme.error) }
         }
-        Text("NOVA HUB 1.0.0", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("NOVA HUB ${com.novahub.app.BuildConfig.VERSION_NAME}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     if (showPass) {
