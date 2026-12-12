@@ -25,7 +25,7 @@ jobs:
           gradle assembleDebug --console=plain > build.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
-            grep -E "^e: |What went wrong|^> |Could not |Unresolved|error:" build.log | head -30 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
+            { grep -E "^e: " build.log | head -20; grep -A6 "What went wrong" build.log | head -12; } | while IFS= read -r l; do echo "::error::${l:0:900}"; done
             tail -60 build.log
             exit 1
           fi
