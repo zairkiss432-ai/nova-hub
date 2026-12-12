@@ -39,6 +39,7 @@ val TILES = listOf(
     Tile("ai_assistant", "🧠", "Asistente personal", "Organiza tu día", CAT_AI),
     Tile("ai_summary", "📄", "Resumidor", "Resume documentos", CAT_AI),
     Tile("games", "🕹️", "Mini juegos", "3 en raya, memoria…", CAT_FUN),
+    Tile("sports", "⚽", "Deportes", "Fútbol, básquet y vóley", CAT_FUN),
     Tile("music", "🎵", "Música", "Reproductor de audio", CAT_FUN),
     Tile("video", "🎬", "Videos", "Archivos o enlaces", CAT_FUN),
     Tile("trivia", "❓", "Preguntas", "Pon a prueba tu mente", CAT_FUN),

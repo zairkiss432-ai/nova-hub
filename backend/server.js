@@ -95,7 +95,7 @@ function seed() {
       ['ai_assistant', 'Asistente personal', 'IA', 1], ['ai_summary', 'Resumidor de documentos', 'IA', 0],
       ['games', 'Mini juegos', 'Entretenimiento', 0], ['music', 'Música', 'Entretenimiento', 0],
       ['video', 'Videos', 'Entretenimiento', 0], ['trivia', 'Juegos de preguntas', 'Entretenimiento', 0],
-      ['news', 'Curiosidades y noticias', 'Entretenimiento', 0],
+      ['news', 'Curiosidades y noticias', 'Entretenimiento', 0], ['sports', 'Deportes en vivo', 'Entretenimiento', 0],
       ['calculator', 'Calculadora', 'Herramientas', 0], ['converter', 'Conversor de unidades', 'Herramientas', 0],
       ['pdf', 'Lector PDF', 'Herramientas', 0], ['notes', 'Bloc de notas', 'Herramientas', 0],
       ['scanner', 'Escáner de documentos', 'Herramientas', 1], ['timer', 'Cronómetro y temporizador', 'Herramientas', 0],

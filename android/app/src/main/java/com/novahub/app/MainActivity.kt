@@ -142,6 +142,7 @@ private fun NavGraphBuilder.features(nav: NavController) {
     composable("ai_text") { Gate("ai_text", nav, "Generador de textos", true) { TextGenScreen(nav) } }
     composable("ai_translate") { Gate("ai_translate", nav, "Traductor", true) { TranslateScreen(nav) } }
     composable("ai_summary") { Gate("ai_summary", nav, "Resumidor", true) { SummaryScreen(nav) } }
+    composable("sports") { Gate("sports", nav, "Deportes") { SportsScreen(nav) } }
     composable("games") { Gate("games", nav, "Mini juegos") { GamesScreen(nav) } }
     composable("music") { Gate("music", nav, "Música") { MusicScreen(nav) } }
     composable("video") { Gate("video", nav, "Videos") { VideoScreen(nav) } }
