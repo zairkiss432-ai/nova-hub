@@ -84,4 +84,8 @@ dependencies {
 
     // OCR en el dispositivo (escáner y lector de PDF escaneados)
     implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    // Códigos QR: generar (ZXing) y escanear (escáner de Google, sin permiso de cámara)
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }

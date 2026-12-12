@@ -101,6 +101,17 @@ class Prefs(private val ctx: Context) {
         sp.edit().putString("bookmarks", JSONArray(list.map { JSONObject().put("title", it.title).put("url", it.url) }).toString()).apply()
     }
 
+    // ---- Mini apps creadas con IA (el HTML vive en archivos; aquí solo el índice) ----
+    var miniApps by mutableStateOf(readMiniApps())
+    private fun readMiniApps(): List<Pair<String, String>> = try {
+        val a = JSONArray(sp.getString("miniapps", "[]"))
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> o.optString("id") to o.optString("name") } }
+    } catch (e: Exception) { emptyList() }
+    fun saveMiniApps(list: List<Pair<String, String>>) {
+        miniApps = list
+        sp.edit().putString("miniapps", JSONArray(list.map { JSONObject().put("id", it.first).put("name", it.second) }).toString()).apply()
+    }
+
     // ---- Tareas ----
     var tasks by mutableStateOf(readTasks())
     private fun readTasks(): List<Pair<String, Boolean>> = try {

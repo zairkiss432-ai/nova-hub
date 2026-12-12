@@ -99,7 +99,7 @@ function seed() {
       ['calculator', 'Calculadora', 'Herramientas', 0], ['converter', 'Conversor de unidades', 'Herramientas', 0],
       ['pdf', 'Lector PDF', 'Herramientas', 0], ['notes', 'Bloc de notas', 'Herramientas', 0],
       ['scanner', 'Escáner de documentos', 'Herramientas', 1], ['timer', 'Cronómetro y temporizador', 'Herramientas', 0],
-      ['files', 'Administrador de archivos', 'Herramientas', 0], ['weather', 'Clima', 'Herramientas', 0], ['tasks', 'Tareas', 'Herramientas', 0],
+      ['files', 'Administrador de archivos', 'Herramientas', 0], ['weather', 'Clima', 'Herramientas', 0], ['qr', 'Códigos QR', 'Herramientas', 0], ['ai_app', 'Crear apps con IA', 'IA', 1], ['tasks', 'Tareas', 'Herramientas', 0],
       ['browser', 'Navegador', 'Internet', 0], ['personalize', 'Personalización avanzada', 'Personalización', 1],
     ];
     const ins = db.prepare('INSERT INTO features(key,name,category,enabled,premium_only) VALUES(?,?,?,1,?)');
@@ -252,18 +252,18 @@ function bumpAi(u) {
   db.prepare('INSERT INTO usage(user_id,day,count) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1')
     .run(u.id, dayKey());
 }
-async function callAI(messages, system) {
+async function callAI(messages, system, maxTokens = 1500) {
   const msgs = messages.slice(-30).map(m => ({
     role: m.role === 'assistant' ? 'assistant' : 'user', content: clamp(m.content, 8000),
   }));
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
+  const timer = setTimeout(() => ctrl.abort(), maxTokens > 1500 ? 110000 : 60000);
   try {
     if (process.env.ANTHROPIC_API_KEY) {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST', signal: ctrl.signal,
         headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: process.env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 1500, system, messages: msgs }),
+        body: JSON.stringify({ model: process.env.AI_MODEL || 'claude-haiku-5-5', max_tokens: maxTokens, system, messages: msgs }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error?.message || 'Error del proveedor de IA');
@@ -411,6 +411,8 @@ app.post('/api/ai/assistant', ...aiRoute('ai_assistant', b => [Array.isArray(b.m
   SYS + ' Actúas como asistente personal: ayudas a planificar el día, organizar tareas, redactar mensajes y tomar decisiones. Haz preguntas breves si falta información.']));
 app.post('/api/ai/text', ...aiRoute('ai_text', b => [[{ role: 'user', content: `Tipo de texto: ${clamp(b.kind || 'libre', 40)}\nTono: ${clamp(b.tone || 'neutral', 40)}\nInstrucciones: ${clamp(b.text, 3000)}` }],
   'Eres un redactor profesional. Escribe únicamente el texto pedido, sin explicaciones adicionales, en el idioma de las instrucciones.']));
+app.post('/api/ai/app', ...aiRoute('ai_app', b => [[{ role: 'user', content: clamp(b.text, 3000) }],
+  'Eres un desarrollador web experto. Crea lo que pide el usuario como una mini aplicación en UN SOLO archivo HTML autocontenido (HTML + CSS + JavaScript, sin librerías externas ni imágenes externas), pensada para pantallas de teléfono, con diseño oscuro moderno (fondo #0b0718, acentos violeta #8b5cf6 y azul #38bdf8), botones grandes y que funcione sin conexión. Todo el texto de la interfaz en el idioma del usuario. Devuelve ÚNICAMENTE el código HTML completo, empezando por <!doctype html>, sin explicaciones ni bloques de markdown.', 4000]));
 app.post('/api/ai/translate', ...aiRoute('ai_translate', b => [[{ role: 'user', content: clamp(b.text, 5000) }],
   `Traduce el texto del usuario al idioma: ${clamp(b.to || 'inglés', 40)}. Devuelve solo la traducción, sin comentarios.`]));
 app.post('/api/ai/summarize', ...aiRoute('ai_summary', b => [[{ role: 'user', content: clamp(b.text, 30000) }],

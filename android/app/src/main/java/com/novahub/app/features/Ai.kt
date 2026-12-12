@@ -39,13 +39,13 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private fun applyQuota(r: JSONObject) {
+fun applyQuota(r: JSONObject) {
     if (r.has("used")) G.aiUsed = r.optInt("used")
     if (r.has("limit")) G.aiLimit = r.optInt("limit")
 }
 
 @Composable
-private fun QuotaLine() {
+fun QuotaLine() {
     if (G.aiLimit > 0)
         Text("Usos de IA hoy: ${G.aiUsed}/${G.aiLimit}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -168,7 +168,7 @@ fun ImageScreen(nav: NavController) {
 }
 
 @Composable
-private fun ChipRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+fun ChipRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { FilterChip(selected == it, { onSelect(it) }, label = { Text(it) }) }
     }
