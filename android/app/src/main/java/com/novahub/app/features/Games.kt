@@ -27,6 +27,14 @@ import kotlin.random.Random
 data class GameInfo(val key: String, val title: String, val desc: String)
 
 val GAME_CATALOG = listOf(
+    GameInfo("meteor", "☄️ Esquiva meteoros", "Pilota tu nave entre las rocas"),
+    GameInfo("pulse", "🎯 Pulso", "Toca justo en la zona verde"),
+    GameInfo("maze", "🌠 Laberinto del cometa", "Laberintos nuevos cada nivel"),
+    GameInfo("tower", "🏗️ Torre de bloques", "Apila sin pasarte"),
+    GameInfo("stroop", "🌈 Choque de colores", "Tu cerebro contra la tinta"),
+    GameInfo("pattern", "💡 Patrón relámpago", "Memoriza las luces"),
+    GameInfo("lights", "✨ Apaga las estrellas", "Un rompecabezas de luces"),
+    GameInfo("duel", "⚔️ Duelo de reflejos", "2 jugadores en un mismo teléfono"),
     GameInfo("snake", "🐍 Serpiente", "Come, crece y no choques"),
     GameInfo("g2048", "🔢 2048", "Desliza y une los números"),
     GameInfo("mines", "💣 Buscaminas", "Descubre sin explotar"),
@@ -61,6 +69,7 @@ fun NewGame(key: String) {
         "scr" -> WordScramble()
         "dice" -> DiceCoin()
         "click" -> NovaClicker()
+        else -> OriginalGame(key)
     }
 }
 
