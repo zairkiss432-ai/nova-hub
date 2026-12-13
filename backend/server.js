@@ -273,9 +273,10 @@ async function callAI(messages, system, maxTokens = 1500) {
     const base = process.env.AI_BASE_URL || 'https://text.pollinations.ai/openai';
     const headers = { 'content-type': 'application/json' };
     if (process.env.AI_API_KEY) headers.authorization = 'Bearer ' + process.env.AI_API_KEY;
-    const r = await fetch(base.replace(/\/$/, '') + (base.endsWith('/openai') ? '' : '/chat/completions'), {
+    const url = process.env.AI_URL || (base.replace(/\/$/, '') + (base.endsWith('/openai') ? '' : '/chat/completions'));
+    const r = await fetch(url, {
       method: 'POST', signal: ctrl.signal, headers,
-      body: JSON.stringify({ model: process.env.AI_MODEL || 'openai', messages: [{ role: 'system', content: system }, ...msgs] }),
+      body: JSON.stringify({ model: process.env.AI_MODEL || 'openai', max_tokens: maxTokens, messages: [{ role: 'system', content: system }, ...msgs] }),
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error?.message || 'Error del proveedor de IA');
