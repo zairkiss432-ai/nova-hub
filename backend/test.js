@@ -66,7 +66,8 @@ const { app, db, backup, restore, applyMpPayment } = require('./server');
   r = await call('GET', '/api/config'); assert.equal(r.body.announcement, 'Mantenimiento'); ok('anuncio global');
 
   // --- Un solo administrador
-  const other = db.prepare("SELECT id FROM users WHERE role='user' LIMIT 1").get();
+  r = await call('POST', '/api/auth/register', { email: 'otro@test.com', name: 'Otro', password: 'password123' });
+  const other = { id: r.body.user.id };
   r = await call('PUT', '/api/admin/users/' + other.id, { role: 'admin' }, adm); assert.equal(r.status, 403);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM users WHERE role='admin'").get().c, 1); ok('nadie más puede ser administrador');
 
