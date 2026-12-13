@@ -151,6 +151,10 @@ function seed() {
   }
   // Administrador inicial
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@novahub.app').toLowerCase();
+  // Un solo administrador: la cuenta de ADMIN_EMAIL. Cualquier otro admin pasa a usuario normal.
+  db.prepare("UPDATE users SET role='user' WHERE role='admin' AND email<>?").run(adminEmail);
+  const mine = db.prepare('SELECT * FROM users WHERE email=?').get(adminEmail);
+  if (mine && mine.role !== 'admin') db.prepare('DELETE FROM users WHERE id=?').run(mine.id); // cuenta registrada por otra persona con ese email
   if (!db.prepare("SELECT 1 FROM users WHERE role='admin'").get()) {
     const pass = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
     createUser(adminEmail, 'Administrador', pass, 'admin');
@@ -334,7 +338,7 @@ app.post('/api/auth/register', wrap((req, res) => {
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Email inválido' });
   if (name.length < 2) return res.status(400).json({ error: 'Nombre muy corto' });
   if (pass.length < 8) return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' });
-  if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return res.status(409).json({ error: 'Ese email ya está registrado' });
+  if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email) || email === (process.env.ADMIN_EMAIL || 'admin@novahub.app').toLowerCase()) return res.status(409).json({ error: 'Ese email ya está registrado' });
   const id = createUser(email, name, pass);
   log(id, 'register');
   const u = db.prepare('SELECT * FROM users WHERE id=?').get(id);
@@ -645,7 +649,8 @@ admin.put('/users/:id', wrap((req, res) => {
   if (!u) return res.status(404).json({ error: 'No existe' });
   const b = req.body || {};
   if (id === req.user.id && (b.banned || (b.role && b.role !== 'admin'))) return res.status(400).json({ error: 'No puedes quitarte tus propios permisos ni suspenderte' });
-  const role = b.role === 'admin' || b.role === 'user' ? b.role : u.role;
+  if (b.role === 'admin' && u.role !== 'admin') return res.status(403).json({ error: 'Solo existe un administrador' });
+  const role = u.role; // los roles no se pueden cambiar desde el panel
   const banned = b.banned !== undefined ? (b.banned ? 1 : 0) : u.banned;
   let pu = u.premium_until;
   if (b.grantDays !== undefined) pu = Math.max(u.premium_until, now()) + Math.max(0, parseInt(b.grantDays, 10) || 0) * 86400000;

@@ -65,6 +65,11 @@ const { app, db, backup, restore, applyMpPayment } = require('./server');
   r = await call('PUT', '/api/admin/announcement', { text: 'Mantenimiento' }, adm);
   r = await call('GET', '/api/config'); assert.equal(r.body.announcement, 'Mantenimiento'); ok('anuncio global');
 
+  // --- Un solo administrador
+  const other = db.prepare("SELECT id FROM users WHERE role='user' LIMIT 1").get();
+  r = await call('PUT', '/api/admin/users/' + other.id, { role: 'admin' }, adm); assert.equal(r.status, 403);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM users WHERE role='admin'").get().c, 1); ok('nadie más puede ser administrador');
+
   // --- Pagos y respaldo (con servicios externos simulados)
   r = await call('POST', '/api/premium/checkout', { planId: 1 }, adm); assert.equal(r.status, 503); ok('pagos sin configurar → 503');
   const realFetch = global.fetch;
