@@ -50,6 +50,7 @@ val TILES = listOf(
     Tile("pdf", "📕", "Lector PDF", "Abre y lee PDFs", CAT_TOOLS),
     Tile("notes", "📝", "Bloc de notas", "Con sincronización", CAT_TOOLS),
     Tile("scanner", "📷", "Escáner", "Documentos a PDF + OCR", CAT_TOOLS),
+    Tile("code", "💻", "</> Código", "Pega y ejecuta tu código", CAT_TOOLS),
     Tile("qr", "🔳", "Códigos QR", "Crea y escanea", CAT_TOOLS),
     Tile("weather", "🌤️", "Clima", "Pronóstico de 5 días", CAT_TOOLS),
     Tile("tasks", "✅", "Tareas", "Tu lista de pendientes", CAT_TOOLS),

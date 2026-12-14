@@ -154,6 +154,7 @@ private fun NavGraphBuilder.features(nav: NavController) {
     composable("notes") { Gate("notes", nav, "Bloc de notas") { NotesScreen(nav) } }
     composable("scanner") { Gate("scanner", nav, "Escáner") { ScannerScreen(nav) } }
     composable("ai_app") { Gate("ai_app", nav, "Crear apps con IA", login = true) { MiniAppsScreen(nav) } }
+    composable("code") { Gate("code", nav, "Código") { CodeScreen(nav) } }
     composable("qr") { Gate("qr", nav, "Códigos QR") { QrScreen(nav) } }
     composable("weather") { Gate("weather", nav, "Clima") { WeatherScreen(nav) } }
     composable("tasks") { Gate("tasks", nav, "Tareas") { TasksScreen(nav) } }

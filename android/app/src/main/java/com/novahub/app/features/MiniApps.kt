@@ -208,3 +208,59 @@ fun MiniAppsScreen(nav: NavController) {
         }
     }
 }
+
+/** Apartado «</>»: pega aquí el código (HTML/CSS/JS) que te dio la IA u otra persona, ejecútalo y guárdalo. */
+@Composable
+fun CodeScreen(nav: NavController) {
+    val ctx = LocalContext.current
+    var code by remember { mutableStateOf("") }
+    var running by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var name by remember { mutableStateOf("") }
+    val dir = remember { File(ctx.filesDir, "miniapps").also { it.mkdirs() } }
+
+    BackHandler(enabled = running) { running = false; problem = null }
+    if (running) {
+        val page = remember(code) { cleanHtml(code) }
+        ScreenScaffold(name.ifBlank { "Mi código" }, { running = false; problem = null }) { pad ->
+            Column(Modifier.padding(pad).fillMaxSize()) {
+                problem?.let { Text("⚠️ $it", Modifier.padding(10.dp), fontSize = 12.sp) }
+                Box(Modifier.weight(1f)) {
+                    key(page) { AppView(page, { if (problem == null) problem = "Error en el código: $it" }, { if (problem == null) problem = "El código no muestra nada." }) }
+                }
+            }
+        }
+        return
+    }
+
+    ScreenScaffold("</> Código", { nav.popBackStack() }) { pad ->
+        Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Pega aquí el código de tu app (HTML, CSS y JavaScript en un solo archivo) y ejecútalo al instante.", fontSize = 14.sp)
+            OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth(), minLines = 10, maxLines = 20, label = { Text("Código") })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
+                    if (t.isNullOrBlank()) ctx.toast("El portapapeles está vacío") else code = t
+                }) { Text("📋 Pegar") }
+                OutlinedButton(onClick = { code = "" }, enabled = code.isNotEmpty()) { Text("Borrar") }
+            }
+            Button(enabled = code.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = { problem = null; running = true }) { Text("▶ Ejecutar") }
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Nombre para guardarla") })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = code.isNotBlank(), onClick = {
+                    val id = UUID.randomUUID().toString()
+                    File(dir, "$id.html").writeText(cleanHtml(code))
+                    G.prefs.saveMiniApps(listOf(id to name.ifBlank { "Mi código" }) + G.prefs.miniApps)
+                    ctx.toast("Guardada en Mis apps (Crear apps)")
+                }) { Text("💾 Guardar") }
+                OutlinedButton(enabled = code.isNotBlank(), onClick = {
+                    val f = File(ctx.cacheDir, "mi-codigo.html"); f.writeText(cleanHtml(code))
+                    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Compartir"))
+                }) { Text("📤 Compartir") }
+            }
+        }
+    }
+}
